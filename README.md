@@ -90,6 +90,15 @@ fly deploy
 
 Push-to-deploy: `.github/workflows/fly-deploy.yml` deploys on pushes to `main`. Add a `FLY_API_TOKEN` repository secret (`fly tokens create deploy -x 999999h`) for it to work.
 
+### What triggers a deploy
+
+- Push or merge to `main` → deploy, unless the only changes are `*.md` or `.github/**`.
+- Push to a feature branch → nothing. Safe to iterate.
+- Pull request → `.github/workflows/ci.yml` runs tests and a build. No deploy.
+- Manual → `fly deploy`, or Actions → Fly Deploy → Run workflow.
+
+Deploys rebuild the Docker image on Fly's remote builder. Layers are cached; the manifest-first Dockerfile means a source-only change skips `pnpm install` and mostly just runs `pnpm build`.
+
 The production database is `/data/ledger.db`, set by `DATABASE_PATH` in `fly.toml`. The local database is `data/ledger.db` in the repo root.
 
 ## Layout
