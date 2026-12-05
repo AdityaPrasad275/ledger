@@ -1,0 +1,24 @@
+# Change `app` to your own unique Fly app name before deploying.
+app = "ledger"
+primary_region = "bom"
+
+[build]
+
+[env]
+  PORT = "8787"
+  DATABASE_PATH = "/data/ledger.db"
+
+[[mounts]]
+  source = "data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = false
+  min_machines_running = 1
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256

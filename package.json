@@ -1,0 +1,17 @@
+{
+  "name": "ledger",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "dev": "pnpm --filter @ledger/core build && concurrently -n api,web -c blue,green \"pnpm --filter @ledger/server dev\" \"pnpm --filter @ledger/web dev\"",
+    "build": "pnpm --filter @ledger/core build && pnpm --filter @ledger/server build && pnpm --filter @ledger/web build",
+    "start": "node apps/server/dist/index.js",
+    "test": "pnpm --filter @ledger/core test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2"
+  }
+}
