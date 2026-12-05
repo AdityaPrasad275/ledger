@@ -11,6 +11,7 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 - **Main:** local `main` is at `f551f92` (this checkpoint); `origin/main` is at `20f9d11`.
 - **Tests:** 36 passing (18 core, 18 server). `pnpm build` passes.
 - **The branch records money.** Accounts, categories, transfers, register, balances, and category totals work end to end.
+- **The web is now tabbed.** Net, Accounts, Record, Categories, Register, sharing one snapshot; URL-backed tabs, bottom bar on phone, left rail on desktop.
 
 ## Stack, as built
 
@@ -111,7 +112,7 @@ The first ledger slice, from the previous checkpoint's acceptance list:
 
 - Core: `validateTransfer`, `categoryTotal`, and tests for a simple expense, a split card dinner, a refund, and a subtree rollup.
 - Server: `POST /api/nodes` with genesis opening balances, `POST /api/transfers`, `GET /api/transfers`, category totals in `/api/state`, temp-SQLite API tests.
-- Web: add account, add category, record transfer, register, net position, balances, rolling totals.
+- Web: five-tab shell (Net, Accounts, Record, Categories, Register) with URL-backed tabs and a shared snapshot; add account, add category, record transfer, register, minimal net position, balances, rolling totals.
 
 Acceptance was smoke-tested against the built app: create `upi` (asset) with ₹5,000, create `food` then `food/chai` (expense), record `upi → food/chai` ₹10. `/api/state` shows UPI ₹4,990 and food/chai ₹10.
 

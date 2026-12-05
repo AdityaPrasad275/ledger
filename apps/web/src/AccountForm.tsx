@@ -7,7 +7,7 @@ export function AccountForm({
   onSaved,
   onClose,
 }: {
-  onSaved: (state: LedgerState) => void;
+  onSaved: (state: LedgerState, registerChanged: boolean) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
@@ -48,7 +48,7 @@ export function AccountForm({
           openingBalanceDate: date,
         }),
       });
-      onSaved(body.state);
+      onSaved(body.state, openingBalancePaise > 0);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add the account.");

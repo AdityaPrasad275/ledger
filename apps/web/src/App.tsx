@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "./api";
-import { Home } from "./Home";
+import { Ledger } from "./Ledger";
 import { Login } from "./Login";
-import type { LedgerState, User } from "./types";
+import type { User } from "./types";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [state, setState] = useState<LedgerState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,11 +15,7 @@ export default function App() {
     async function boot() {
       try {
         const me = await api<User>("/api/auth/me");
-        if (cancelled) return;
-        setUser(me);
-
-        const ledger = await api<LedgerState>("/api/state");
-        if (!cancelled) setState(ledger);
+        if (!cancelled) setUser(me);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) return;
         if (!cancelled) setError(err instanceof Error ? err.message : "Could not reach the API.");
@@ -36,15 +31,9 @@ export default function App() {
     };
   }, []);
 
-  async function handleSignedIn(me: User) {
+  function handleSignedIn(me: User) {
     setUser(me);
     setError(null);
-
-    try {
-      setState(await api<LedgerState>("/api/state"));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the ledger.");
-    }
   }
 
   if (loading) {
@@ -60,14 +49,10 @@ export default function App() {
   }
 
   return (
-    <Home
+    <Ledger
       user={user}
-      state={state}
-      error={error}
-      onStateChange={setState}
       onSignedOut={() => {
         setUser(null);
-        setState(null);
       }}
     />
   );

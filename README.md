@@ -15,6 +15,9 @@ The product spec is [SPEC.md](./SPEC.md). The technical plan is [TECH.md](./TECH
 - A register, newest first, filterable by account, category subtree, or date.
 - Account balances and category totals that roll up the subtree. Income and
   refunds reverse correctly.
+- A five-tab shell: Net, Accounts, Record, Categories, Register. Tabs are
+  URL-backed, share one in-memory snapshot, and never refetch on a switch.
+  Bottom bar on the phone, left rail on desktop.
 - `GET /api/state` returns accounts and categories with totals; the post-write
   responses return the updated state slice.
 
