@@ -64,6 +64,7 @@ export default function App() {
       user={user}
       state={state}
       error={error}
+      onStateChange={setState}
       onSignedOut={() => {
         setUser(null);
         setState(null);

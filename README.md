@@ -7,11 +7,19 @@ The product spec is [SPEC.md](./SPEC.md). The technical plan is [TECH.md](./TECH
 ## What works right now
 
 - Single-user login with a JWT cookie.
-- `GET /api/state` returns accounts and categories with balances.
-- Schema migrations and the seed (`genesis`, `unexplained`).
-- A React login screen and a signed-in home showing account balances.
+- Create asset and liability accounts. An opening balance is recorded as a
+  transfer from or to the hidden `genesis` account.
+- Create expense and income categories, nested under a parent. The path is
+  derived from the name and parent (`food` → `food/chai`).
+- Record transfers between accounts and categories, with a date and note.
+- A register, newest first, filterable by account, category subtree, or date.
+- Account balances and category totals that roll up the subtree. Income and
+  refunds reverse correctly.
+- `GET /api/state` returns accounts and categories with totals; the post-write
+  responses return the updated state slice.
 
-No way to record a transfer yet.
+Not yet: editing or deleting transfers, observations and deltas, export/import,
+and the PWA shell.
 
 ## Local development
 

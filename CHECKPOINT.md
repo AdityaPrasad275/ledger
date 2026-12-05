@@ -4,13 +4,13 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 
 ## Status
 
-- **Live:** https://ap27-simply-ledger.fly.dev
+- **Live:** https://ap27-simply-ledger.fly.dev — still the pre-ledger build (`20f9d11`). Not redeployed.
 - **Repo:** https://github.com/AdityaPrasad275/ledger
 - **Fly app:** `ap27-simply-ledger`, region `sin` (Mumbai `bom` is retired), volume `data` mounted at `/data`.
-- **Auth is live and verified on the phone.** Login works.
-- **Last commit:** `20f9d11` — `main` is in sync with `origin/main`.
-- **Tests:** 10 passing (5 core, 5 server). `pnpm build` passes. Docker auth flow verified.
-- **The app does not record money yet.** It logs in and shows an empty ledger.
+- **Branch:** `feat/first-ledger-slice` — the first ledger slice is built here. Unmerged, unpushed, and not deployed, by request.
+- **Main:** local `main` is at `f551f92` (this checkpoint); `origin/main` is at `20f9d11`.
+- **Tests:** 36 passing (18 core, 18 server). `pnpm build` passes.
+- **The branch records money.** Accounts, categories, transfers, register, balances, and category totals work end to end.
 
 ## Stack, as built
 
@@ -25,8 +25,11 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 
 - `GET /api/health` — public.
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
-- `GET /api/state` — protected. Returns `{ accounts, categories }` with balances. Currently empty.
-- Login screen and signed-in home.
+- `GET /api/state` — protected. Returns `{ accounts, categories }` with balances and totals.
+- `POST /api/nodes` — accounts and categories, with optional genesis opening balance.
+- `POST /api/transfers` — validated, idempotent on a client id.
+- `GET /api/transfers` — register with `limit`, `accountId`, `categoryPath`, `from`, `to`.
+- Login screen and signed-in home with add-account, add-category, transfer form, register, balances, totals.
 - Deploy on push/merge to `main`. CI on PRs and `main`.
 - Docs-only pushes do not deploy. Manual deploy via Actions or `fly deploy`.
 
@@ -56,6 +59,9 @@ Error shape: `{ "error": { "code": "...", "message": "..." } }`.
 | POST | `/api/auth/logout` | public (clears cookie) |
 | GET | `/api/auth/me` | protected |
 | GET | `/api/state` | protected |
+| POST | `/api/nodes` | protected |
+| POST | `/api/transfers` | protected |
+| GET | `/api/transfers` | protected |
 
 ## Commands
 
@@ -99,51 +105,26 @@ adb reverse tcp:5173 tcp:5173
 - SQLite on a Fly volume, not Postgres.
 - No LLM/NLP. Explicit input.
 
-## Next: first real ledger slice
+## Built on `feat/first-ledger-slice`
 
-This is the next thing to build. Goal: create an account, create a category, record a transfer, see balances move.
+The first ledger slice, from the previous checkpoint's acceptance list:
 
-### Core (`packages/core`)
+- Core: `validateTransfer`, `categoryTotal`, and tests for a simple expense, a split card dinner, a refund, and a subtree rollup.
+- Server: `POST /api/nodes` with genesis opening balances, `POST /api/transfers`, `GET /api/transfers`, category totals in `/api/state`, temp-SQLite API tests.
+- Web: add account, add category, record transfer, register, net position, balances, rolling totals.
 
-- `validateTransfer(fromNode, toNode, amountPaise)`: `from ≠ to`, amount > 0, at least one endpoint is a real account (asset/liability/equity); reject category → category.
-- `categoryTotal(nodes, transfers, path, fromDate, toDate)`: subtree sum, net of reversals.
-- Unit tests for a simple expense, a split dinner, a refund, and a rollup.
+Acceptance was smoke-tested against the built app: create `upi` (asset) with ₹5,000, create `food` then `food/chai` (expense), record `upi → food/chai` ₹10. `/api/state` shows UPI ₹4,990 and food/chai ₹10.
 
-### Server
+Category paths are derived from the name and parent, so `food/chai` is created by adding `chai` under `food`. Node and category totals are all-time in this slice; date-ranged category totals come with observations.
 
-- `POST /api/nodes` — `{ id?, kind, name, parentId?, openingBalancePaise? }`.
-  - Validate kind, parent, unique `path`.
-  - If opening balance: create the genesis transfer in the same transaction.
-  - Use `crypto.randomUUID()` for now; ULIDs later.
-- `POST /api/transfers` — `{ id?, fromId, toId, amountPaise, date, note? }`.
-- `GET /api/transfers?limit=&accountId=&categoryPath=&from=&to=` — register.
-- Extend `GET /api/state` with category totals.
-- Tests: create account with opening balance, spend, verify account balance and category total.
-
-### Web
-
-- Add account (name, kind, opening balance).
-- Add category (name, path, parent).
-- Transfer form: source, destination, amount, date, note.
-- Register list.
-- Show balances and category totals.
-
-### Acceptance
-
-- Create `upi` (asset) with opening balance ₹5,000.
-- Create `food/chai` (expense).
-- Record `upi → food/chai 10` for today.
-- `/api/state` shows UPI ₹4,990 and food/chai ₹10.
-- Works from the phone.
-- Deploy.
-
-## After that
+## Next
 
 1. **Observations + delta** — `POST /api/observations`, delta derived, UI shows book vs world.
-2. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
-3. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
-4. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
-5. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes.
+2. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
+3. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
+4. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
+5. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
+6. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes.
 
 ## Gotchas
 
@@ -159,4 +140,4 @@ This is the next thing to build. Goal: create an account, create a category, rec
 
 ## Suggested first message next session
 
-> Read CHECKPOINT.md, SPEC.md, and TECH.md. Continue with the first ledger slice: `POST /api/nodes` with opening balances, `POST /api/transfers`, the register, and the matching UI. Run tests, then commit and deploy.
+> Read CHECKPOINT.md, SPEC.md, and TECH.md. Review `feat/first-ledger-slice`, then continue with observations and delta: `POST /api/observations`, derived delta, and the book-vs-world UI.
