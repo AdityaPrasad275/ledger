@@ -3,7 +3,9 @@ import type { DatabaseSync } from "node:sqlite";
 import type { AppEnv } from "./auth/middleware.js";
 import type { AppConfig } from "./config.js";
 import { authRoutes } from "./routes/auth.js";
+import { nodeRoutes } from "./routes/nodes.js";
 import { stateRoutes } from "./routes/state.js";
+import { transferRoutes } from "./routes/transfers.js";
 
 export function createApp(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -37,6 +39,13 @@ export function createApp(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
 
   app.route("/api/auth", authRoutes(config));
   app.route("/api/state", stateRoutes(db, config));
+  app.route("/api/nodes", nodeRoutes(db, config));
+  app.route("/api/transfers", transferRoutes(db, config));
+
+  app.onError((error, c) => {
+    console.error(error);
+    return c.json({ error: { code: "INTERNAL", message: "Something went wrong." } }, 500);
+  });
 
   return app;
 }
