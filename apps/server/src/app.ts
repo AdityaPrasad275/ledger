@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
 
+// A factory, not a module-level app: tests can pass an in-memory database.
 export function createApp(db: DatabaseSync): Hono {
   const app = new Hono();
 

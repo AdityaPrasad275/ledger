@@ -5,14 +5,25 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.js";
 import { openDatabase } from "./db.js";
 
+// Local convenience: load <repo>/.env if it exists. Deployments set env vars directly.
+const envFile = resolve(import.meta.dirname, "../../../.env");
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
 const port = Number(process.env.PORT ?? 8787);
+
+// Opens SQLite, runs migrations, and seeds genesis/unexplained.
 const db = openDatabase();
+
+// The Hono app, with the database injected.
 const app = createApp(db);
 
+// The built frontend. Development uses Vite on 5173 instead.
 const webDist = process.env.WEB_DIST ?? resolve(import.meta.dirname, "../../web/dist");
 
 if (existsSync(webDist)) {
+  // Serve real files first: JS, CSS, icons.
   app.use("*", serveStatic({ root: webDist }));
+  // Any other GET is a client-side route, so return index.html.
   app.get("*", serveStatic({ path: resolve(webDist, "index.html") }));
 }
 

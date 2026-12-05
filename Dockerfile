@@ -11,8 +11,10 @@ COPY apps ./apps
 RUN pnpm install --frozen-lockfile
 RUN pnpm build
 
+# Runtime defaults. Fly can override these; secrets come from `fly secrets`.
 ENV NODE_ENV=production
 ENV PORT=8787
 EXPOSE 8787
 
+# Starts the API, which also serves the built frontend, on 8787.
 CMD ["node", "apps/server/dist/index.js"]

@@ -1,10 +1,12 @@
 import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrate } from "./migrations.js";
 import { seed } from "./seed.js";
 
-const DEFAULT_DATABASE_PATH = "./data/ledger.db";
+// Local default: <repo>/data/ledger.db, independent of the working directory.
+// Production overrides this with DATABASE_PATH (Fly sets /data/ledger.db).
+const DEFAULT_DATABASE_PATH = resolve(import.meta.dirname, "../../../data/ledger.db");
 
 export type Db = DatabaseSync;
 

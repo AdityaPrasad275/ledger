@@ -6,6 +6,7 @@ const MIGRATIONS: Migration[] = [
   {
     version: 1,
     sql: `
+      -- One row per account or category. Transfers reference these ids.
       CREATE TABLE nodes (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL CHECK (kind IN ('asset', 'liability', 'equity', 'expense', 'income')),
@@ -18,6 +19,7 @@ const MIGRATIONS: Migration[] = [
         archived_at TEXT
       );
 
+      -- One movement: value leaves from_id and arrives at to_id.
       CREATE TABLE transfers (
         id TEXT PRIMARY KEY,
         from_id TEXT NOT NULL REFERENCES nodes(id),
@@ -29,6 +31,7 @@ const MIGRATIONS: Migration[] = [
         updated_at TEXT NOT NULL
       );
 
+      -- A dated reading of what the outside world says an account holds.
       CREATE TABLE observations (
         id TEXT PRIMARY KEY,
         account_id TEXT NOT NULL REFERENCES nodes(id),

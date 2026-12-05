@@ -13,22 +13,27 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
-    fetch("/api/health")
-      .then((response) => {
+    async function load() {
+      try {
+        const response = await fetch("/api/health");
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json() as Promise<Health>;
-      })
-      .then((data) => {
+
+        const data = (await response.json()) as Health;
         if (!cancelled) setHealth(data);
-      })
-      .catch((err: unknown) => {
+      } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
-      });
+      }
+    }
+
+    void load();
 
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const apiStatus = health ? (health.ok ? "ok" : "down") : error ? "down" : "…";
+  const dbStatus = health ? (health.db ? "ok" : "down") : error ? "—" : "…";
 
   return (
     <main>
@@ -37,16 +42,12 @@ export default function App() {
 
       <div className="row">
         <span className="label">api</span>
-        <span className={health?.ok ? "value ok" : "value"}>
-          {health ? (health.ok ? "ok" : "down") : error ? "down" : "…"}
-        </span>
+        <span className={health?.ok ? "value ok" : "value"}>{apiStatus}</span>
       </div>
 
       <div className="row">
         <span className="label">database</span>
-        <span className={health?.db ? "value ok" : "value"}>
-          {health ? (health.db ? "ok" : "down") : error ? "—" : "…"}
-        </span>
+        <span className={health?.db ? "value ok" : "value"}>{dbStatus}</span>
       </div>
 
       {error && <p className="error">api unreachable: {error}</p>}
