@@ -7,7 +7,7 @@
     "dev": "pnpm --filter @ledger/core build && concurrently -n api,web -c blue,green \"pnpm --filter @ledger/server dev\" \"pnpm --filter @ledger/web dev\"",
     "build": "pnpm --filter @ledger/core build && pnpm --filter @ledger/server build && pnpm --filter @ledger/web build",
     "start": "node apps/server/dist/index.js",
-    "test": "pnpm --filter @ledger/core test",
+    "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {

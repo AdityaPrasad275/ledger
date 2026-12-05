@@ -1,9 +1,30 @@
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
+import type { AppEnv } from "./auth/middleware.js";
+import type { AppConfig } from "./config.js";
+import { authRoutes } from "./routes/auth.js";
+import { stateRoutes } from "./routes/state.js";
 
-// A factory, not a module-level app: tests can pass an in-memory database.
-export function createApp(db: DatabaseSync): Hono {
-  const app = new Hono();
+export function createApp(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
+
+  // Same-origin app, so a mutating request from another origin is a red flag.
+  app.use("*", async (c, next) => {
+    if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+      const origin = c.req.header("origin");
+      if (origin) {
+        try {
+          if (new URL(origin).host !== new URL(c.req.url).host) {
+            return c.json({ error: { code: "FORBIDDEN", message: "Bad origin." } }, 403);
+          }
+        } catch {
+          return c.json({ error: { code: "FORBIDDEN", message: "Bad origin." } }, 403);
+        }
+      }
+    }
+
+    await next();
+  });
 
   app.get("/api/health", (c) => {
     const row = db.prepare("SELECT 1 AS ok").get() as { ok: number } | undefined;
@@ -13,6 +34,9 @@ export function createApp(db: DatabaseSync): Hono {
       time: new Date().toISOString(),
     });
   });
+
+  app.route("/api/auth", authRoutes(config));
+  app.route("/api/state", stateRoutes(db, config));
 
   return app;
 }

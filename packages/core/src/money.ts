@@ -10,3 +10,13 @@ export function paise(value: number): Paise {
 export function addPaise(a: Paise, b: Paise): Paise {
   return paise(a + b);
 }
+
+export function formatPaise(value: Paise, options: Intl.NumberFormatOptions = {}): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+    ...options,
+  }).format(value / 100);
+}

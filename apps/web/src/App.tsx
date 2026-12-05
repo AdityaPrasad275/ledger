@@ -1,56 +1,73 @@
 import { useEffect, useState } from "react";
-
-type Health = {
-  ok: boolean;
-  db: boolean;
-  time: string;
-};
+import { api, ApiError } from "./api";
+import { Home } from "./Home";
+import { Login } from "./Login";
+import type { LedgerState, User } from "./types";
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [state, setState] = useState<LedgerState | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function load() {
+    async function boot() {
       try {
-        const response = await fetch("/api/health");
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const me = await api<User>("/api/auth/me");
+        if (cancelled) return;
+        setUser(me);
 
-        const data = (await response.json()) as Health;
-        if (!cancelled) setHealth(data);
+        const ledger = await api<LedgerState>("/api/state");
+        if (!cancelled) setState(ledger);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+        if (err instanceof ApiError && err.status === 401) return;
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not reach the API.");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
 
-    void load();
+    void boot();
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const apiStatus = health ? (health.ok ? "ok" : "down") : error ? "down" : "…";
-  const dbStatus = health ? (health.db ? "ok" : "down") : error ? "—" : "…";
+  async function handleSignedIn(me: User) {
+    setUser(me);
+    setError(null);
+
+    try {
+      setState(await api<LedgerState>("/api/state"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load the ledger.");
+    }
+  }
+
+  if (loading) {
+    return (
+      <main>
+        <p className="sub">loading</p>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return <Login onSignedIn={handleSignedIn} notice={error} />;
+  }
 
   return (
-    <main>
-      <h1>Ledger</h1>
-      <p className="sub">walking skeleton</p>
-
-      <div className="row">
-        <span className="label">api</span>
-        <span className={health?.ok ? "value ok" : "value"}>{apiStatus}</span>
-      </div>
-
-      <div className="row">
-        <span className="label">database</span>
-        <span className={health?.db ? "value ok" : "value"}>{dbStatus}</span>
-      </div>
-
-      {error && <p className="error">api unreachable: {error}</p>}
-    </main>
+    <Home
+      user={user}
+      state={state}
+      error={error}
+      onSignedOut={() => {
+        setUser(null);
+        setState(null);
+      }}
+    />
   );
 }

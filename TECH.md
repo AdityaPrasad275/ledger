@@ -1,6 +1,6 @@
 # Technical spec — v0
 
-**Shape.** One deployable. A Node service serves the JSON API and the built React PWA from the same origin. SQLite on a persistent volume. Single-user login with a JWT cookie. Deployed on Fly.io (Mumbai), installable on the phone from Chrome.
+**Shape.** One deployable. A Node service serves the JSON API and the built React PWA from the same origin. SQLite on a persistent volume. Single-user login with a JWT cookie. Deployed on Fly.io (Singapore), installable on the phone from Chrome.
 
 Same origin is deliberate: no CORS, first-party cookies, one URL to install, one thing to deploy. The phone is a PWA, not a native app.
 
@@ -14,7 +14,7 @@ Same origin is deliberate: no CORS, first-party cookies, one URL to install, one
 | Server | Node 24+, Hono, `node:sqlite` (WAL), Zod |
 | Web | React 19, Vite, Tailwind, TanStack Query, React Router, `vite-plugin-pwa` |
 | Core | Pure TS package, no I/O |
-| Auth | `argon2id` password hash, JWT HS256 (`jose`), httpOnly cookie |
+| Auth | `scrypt` (Node `crypto`), JWT HS256 (`jose`), httpOnly cookie |
 | Tests | Vitest, Hono test client, temp SQLite per API test |
 | Repo | pnpm workspaces |
 
@@ -153,14 +153,16 @@ Every write returns the new row plus the affected state slice so the client can 
 
 Single user. No registration, no user table.
 
-- `ADMIN_USERNAME` (default `admin`), `ADMIN_PASSWORD_HASH` (argon2id), `JWT_SECRET` (32+ random bytes).
-- `pnpm auth:hash` generates the hash locally.
-- Login verifies with argon2 and signs a JWT: `sub`, `iat`, `exp` (30 days). HS256.
-- Cookie `session`: `httpOnly`, `secure` in production, `sameSite=strict`, `path=/`, 30-day max age.
-- Middleware validates the cookie on every `/api` route except login and health.
+- `ADMIN_USERNAME` (default `admin`). The password comes from `ADMIN_PASSWORD_HASH` or, failing that, `ADMIN_PASSWORD`, which is hashed at boot. Local dev defaults to `admin` / `admin`.
+- `pnpm --filter @ledger/server auth:hash <password>` generates a hash.
+- Passwords are scrypt-hashed with a random salt; verification uses `timingSafeEqual`.
+- Login signs a JWT: `sub`, `iat`, `exp` (30 days), HS256.
+- Cookie `ledger_session`: `httpOnly`, `secure` in production, `sameSite=strict`, `path=/`, 30-day max age.
+- Middleware validates the cookie on every `/api` route except login, logout, and health.
 - Login rate limit: 5 attempts per IP per 15 minutes, in-memory. Single machine, so a Map is enough.
 - CSRF: same-origin plus `SameSite=Strict`; mutating requests also check `Origin` against the host.
 - Logout clears the cookie. Re-login when the JWT expires. No refresh token in v0.
+- In production, missing `JWT_SECRET` (32+ characters) or a password source makes the server refuse to start.
 
 A hosted app with no auth is not acceptable, even for one person. This is the minimum.
 
@@ -182,11 +184,11 @@ PWA via `vite-plugin-pwa`:
 
 ## 8. Hosting
 
-Fly.io, region `bom` (Mumbai), one machine, one volume.
+Fly.io, region `sin` (Singapore; `bom` is retired), one machine, one volume.
 
 ```toml
-app = "ledger"
-primary_region = "bom"
+app = "ap27-simply-ledger"
+primary_region = "sin"
 
 [mounts]
   source = "data"
@@ -195,7 +197,7 @@ primary_region = "bom"
 [http_service]
   internal_port = 8787
   force_https = true
-  auto_stop_machines = false
+  auto_stop_machines = 'off'
   min_machines_running = 1
 
 [[vm]]
@@ -204,8 +206,8 @@ primary_region = "bom"
   memory_mb = 256
 ```
 
-- Volume: `fly volumes create data --size 1 --region bom`.
-- Secrets: `JWT_SECRET`, `ADMIN_PASSWORD_HASH`, plus R2 credentials for backups.
+- Volume: created by `fly launch`; for a fresh app, `fly volumes create data --size 1 --region sin`.
+- Secrets: `JWT_SECRET`, a password source (`ADMIN_PASSWORD` or `ADMIN_PASSWORD_HASH`), plus R2 credentials for backups.
 - One Docker image: build web and server, copy `dist`, run Node.
 - The server serves `apps/web/dist` with SPA fallback; `/api/*` goes to Hono.
 - SQLite at `/data/ledger.db`, WAL, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign_keys=ON`.

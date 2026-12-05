@@ -1,16 +1,17 @@
 # Ledger
 
-A personal ledger. This is the v0 walking skeleton: one API, one SQLite file, one React page.
+A personal ledger. This is the v0 slice: single-user login, SQLite, and a React frontend.
 
 The product spec is [SPEC.md](./SPEC.md). The technical plan is [TECH.md](./TECH.md).
 
 ## What works right now
 
-- `GET /api/health` checks the API and SQLite.
-- A React page that calls it.
+- Single-user login with a JWT cookie.
+- `GET /api/state` returns accounts and categories with balances.
 - Schema migrations and the seed (`genesis`, `unexplained`).
+- A React login screen and a signed-in home showing account balances.
 
-Nothing else yet.
+No way to record a transfer yet.
 
 ## Local development
 
@@ -23,6 +24,8 @@ pnpm dev
 
 - Web: http://localhost:5173
 - API: http://localhost:8787/api/health
+
+Default local login: `admin` / `admin`.
 
 The Vite dev server proxies `/api` to the API, so the browser sees one origin.
 
@@ -55,22 +58,42 @@ The server serves the built web app at http://localhost:8787.
 pnpm test
 ```
 
-## Deploy
+## Auth
 
-Change `app` in `fly.toml` to a unique name, then:
+Single user. No registration.
+
+Local dev needs nothing: if `ADMIN_PASSWORD` and `ADMIN_PASSWORD_HASH` are unset, the dev password is `admin`.
+
+Production needs secrets:
 
 ```bash
-fly volumes create data --size 1 --region bom
+fly secrets set JWT_SECRET="$(openssl rand -hex 32)" ADMIN_PASSWORD="a long passphrase" --app ap27-simply-ledger
+```
+
+Or generate a hash and set `ADMIN_PASSWORD_HASH` instead:
+
+```bash
+pnpm --filter @ledger/server auth:hash 'a long passphrase'
+```
+
+If the production secrets are missing, the server refuses to start. `JWT_SECRET` must be at least 32 characters in production.
+
+## Deploy
+
+The app is `ap27-simply-ledger` on Fly, in Singapore (`sin`; Mumbai `bom` is retired). The 1 GB `data` volume is mounted at `/data`.
+
+Manual deploy:
+
+```bash
 fly deploy
 ```
 
-- `fly volumes create` makes a 1 GB persistent disk named `data` in Mumbai. `fly.toml` mounts it at `/data`, so the SQLite file survives deploys and restarts.
-- `fly deploy` builds the Dockerfile, pushes the image, starts the machine with the volume attached, and routes HTTPS to port 8787.
+Push-to-deploy: `.github/workflows/fly-deploy.yml` deploys on pushes to `main`. Add a `FLY_API_TOKEN` repository secret (`fly tokens create deploy -x 999999h`) for it to work.
 
 The production database is `/data/ledger.db`, set by `DATABASE_PATH` in `fly.toml`. The local database is `data/ledger.db` in the repo root.
 
 ## Layout
 
 - `packages/core` — pure ledger engine. No I/O.
-- `apps/server` — Hono API, SQLite, migrations.
+- `apps/server` — Hono API, SQLite, migrations, auth.
 - `apps/web` — React + Vite. PWA comes later.

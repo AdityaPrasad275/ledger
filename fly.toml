@@ -1,24 +1,27 @@
-# Change `app` to your own unique Fly app name before deploying.
-app = "ledger"
-primary_region = "bom"
+# fly.toml app configuration file generated for ap27-simply-ledger on 2026-12-05T15:56:58+05:30
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'ap27-simply-ledger'
+primary_region = 'sin'
 
 [build]
-
 [env]
-  PORT = "8787"
-  DATABASE_PATH = "/data/ledger.db"
+  DATABASE_PATH = '/data/ledger.db'
+  PORT = '8787'
 
 [[mounts]]
-  source = "data"
-  destination = "/data"
+  source = 'data'
+  destination = '/data'
 
 [http_service]
   internal_port = 8787
   force_https = true
-  auto_stop_machines = false
+  auto_stop_machines = 'off'
   min_machines_running = 1
 
 [[vm]]
-  cpu_kind = "shared"
+  cpu_kind = 'shared'
   cpus = 1
   memory_mb = 256

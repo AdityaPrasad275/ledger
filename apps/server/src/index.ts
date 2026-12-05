@@ -3,19 +3,21 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.js";
+import { loadConfig } from "./config.js";
 import { openDatabase } from "./db.js";
 
 // Local convenience: load <repo>/.env if it exists. Deployments set env vars directly.
 const envFile = resolve(import.meta.dirname, "../../../.env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+const config = loadConfig();
 const port = Number(process.env.PORT ?? 8787);
 
 // Opens SQLite, runs migrations, and seeds genesis/unexplained.
 const db = openDatabase();
 
-// The Hono app, with the database injected.
-const app = createApp(db);
+// The Hono app, with the database and auth config injected.
+const app = createApp(db, config);
 
 // The built frontend. Development uses Vite on 5173 instead.
 const webDist = process.env.WEB_DIST ?? resolve(import.meta.dirname, "../../web/dist");
