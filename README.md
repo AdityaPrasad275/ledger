@@ -2,7 +2,7 @@
 
 A personal ledger. This is the v0 slice: single-user login, SQLite, and a React frontend.
 
-The product spec is [SPEC.md](./SPEC.md). The technical plan is [TECH.md](./TECH.md).
+The product spec is [SPEC.md](./SPEC.md). The technical plan is [TECH.md](./TECH.md). Current status and next steps: [CHECKPOINT.md](./CHECKPOINT.md).
 
 ## What works right now
 
