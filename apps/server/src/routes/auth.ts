@@ -2,7 +2,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthService } from "../auth/service.js";
 import { ValidationError } from "../errors.js";
-import { clearSessionCookie, setSessionCookie } from "../http/cookies.js";
+import {
+  clearSessionCookie,
+  setSessionCookie,
+  type SessionCookieOptions,
+} from "../http/cookies.js";
 import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
 
 const loginSchema = z.object({
@@ -10,7 +14,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(256),
 });
 
-export function authRoutes(auth: AuthService, isProduction: boolean): Hono<AppEnv> {
+export function authRoutes(auth: AuthService, cookies: SessionCookieOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.post("/login", async (c) => {
@@ -23,13 +27,13 @@ export function authRoutes(auth: AuthService, isProduction: boolean): Hono<AppEn
     }
 
     const session = await auth.login({ ...parsed.data, ip });
-    setSessionCookie(c, session.token, isProduction);
+    setSessionCookie(c, session.token, cookies);
 
     return c.json({ username: session.username });
   });
 
   app.post("/logout", (c) => {
-    clearSessionCookie(c, isProduction);
+    clearSessionCookie(c, cookies);
     return c.body(null, 204);
   });
 

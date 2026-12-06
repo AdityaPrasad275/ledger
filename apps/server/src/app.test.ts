@@ -6,10 +6,11 @@ import type { AppConfig } from "./config.js";
 import { openDatabase } from "./db.js";
 
 const config: AppConfig = {
+  env: "test",
   adminUsername: "admin",
   adminPasswordHash: hashPassword("test-password"),
   jwtSecret: "test-secret-that-is-long-enough-1234",
-  isProduction: false,
+  cookies: { secure: false },
 };
 
 function makeApp() {
@@ -17,7 +18,7 @@ function makeApp() {
   return createApp({
     db,
     auth: createAuthService(config),
-    isProduction: config.isProduction,
+    cookies: config.cookies,
   });
 }
 

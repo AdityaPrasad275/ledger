@@ -11,6 +11,7 @@ describe("loadConfig", () => {
       NODE_ENV: "development",
     });
 
+    expect(config.env).toBe("development");
     expect(config.adminPassword).toBe("plain-password");
     expect(config.adminPasswordHash).toBeUndefined();
   });
@@ -23,13 +24,27 @@ describe("loadConfig", () => {
     });
 
     expect(config.adminPasswordHash).toBe("scrypt$salt$hash");
+    expect(config.cookies.secure).toBe(true);
   });
 
   it("uses the local defaults outside production", () => {
     const config = loadConfig({ NODE_ENV: "development" });
 
+    expect(config.env).toBe("development");
     expect(config.adminUsername).toBe("admin");
     expect(config.jwtSecret).toBe("dev-only-secret-change-me");
+    expect(config.cookies.secure).toBe(false);
+  });
+
+  it("treats test as a non-production environment", () => {
+    const config = loadConfig({ NODE_ENV: "test" });
+
+    expect(config.env).toBe("test");
+    expect(config.cookies.secure).toBe(false);
+  });
+
+  it("rejects an unknown NODE_ENV instead of silently using development", () => {
+    expect(() => loadConfig({ NODE_ENV: "staging" })).toThrow(/NODE_ENV/);
   });
 
   it("requires a password source in production", () => {

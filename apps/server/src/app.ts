@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
 import type { AuthService } from "./auth/service.js";
+import type { SessionCookieOptions } from "./http/cookies.js";
 import type { AppEnv } from "./http/middleware/require-auth.js";
 import { errorHandler } from "./http/error-handler.js";
 import { sameOrigin } from "./http/middleware/same-origin.js";
@@ -8,14 +9,14 @@ import { authRoutes } from "./routes/auth.js";
 import { nodeRoutes } from "./routes/nodes.js";
 import { stateRoutes } from "./routes/state.js";
 import { transferRoutes } from "./routes/transfers.js";
-
+// TODO: revisit shared type placement once the API surface grows.
 export type AppDependencies = {
   db: DatabaseSync;
   auth: AuthService;
-  isProduction: boolean;
+  cookies: SessionCookieOptions;
 };
 
-export function createApp({ db, auth, isProduction }: AppDependencies): Hono<AppEnv> {
+export function createApp({ db, auth, cookies }: AppDependencies): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.use("*", sameOrigin);
@@ -29,7 +30,7 @@ export function createApp({ db, auth, isProduction }: AppDependencies): Hono<App
     });
   });
 
-  app.route("/api/auth", authRoutes(auth, isProduction));
+  app.route("/api/auth", authRoutes(auth, cookies));
   app.route("/api/state", stateRoutes(db, auth));
   app.route("/api/nodes", nodeRoutes(db, auth));
   app.route("/api/transfers", transferRoutes(db, auth));

@@ -1,9 +1,29 @@
+export type Environment = "development" | "test" | "production";
+
+export interface CookiePolicy {
+  secure: boolean;
+}
+
 export interface AppConfig {
+  env: Environment;
   adminUsername: string;
   adminPassword?: string;
   adminPasswordHash?: string;
   jwtSecret: string;
-  isProduction: boolean;
+  cookies: CookiePolicy;
+}
+
+function readEnvironment(env: NodeJS.ProcessEnv): Environment {
+  const value = env.NODE_ENV;
+
+  if (!value) return "development";
+  if (value === "development" || value === "test" || value === "production") {
+    return value;
+  }
+
+  throw new Error(
+    `NODE_ENV must be development, test, or production (got "${value}").`,
+  );
 }
 
 /**
@@ -11,7 +31,8 @@ export interface AppConfig {
  * auth defaults; those are auth policy, not configuration.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const isProduction = env.NODE_ENV === "production";
+  const environment = readEnvironment(env);
+  const isProduction = environment === "production";
   const adminUsername = env.ADMIN_USERNAME ?? "admin";
   const adminPassword = env.ADMIN_PASSWORD || undefined;
   const adminPasswordHash = env.ADMIN_PASSWORD_HASH || undefined;
@@ -29,5 +50,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error("JWT_SECRET must be at least 32 characters.");
   }
 
-  return { adminUsername, adminPassword, adminPasswordHash, jwtSecret, isProduction };
+  return {
+    env: environment,
+    adminUsername,
+    adminPassword,
+    adminPasswordHash,
+    jwtSecret,
+    // The one environment decision, resolved here instead of in HTTP code.
+    cookies: { secure: isProduction },
+  };
 }
