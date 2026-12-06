@@ -3,9 +3,10 @@
 One screen at a time, one snapshot behind all of them.
 
 ```text
-URL  →  routes.ts  →  Shell  →  screen  →  ledger snapshot  →  api/client.ts  →  JSON
-                                                      ↓
-                                        form POST returns state → snapshot replaced
+signed out  App → LoginScreen
+signed in   URL → routes.ts → Shell → screen → ledger snapshot → api/client.ts → JSON
+                                     ↓
+                       form POST → server returns state → snapshot replaced
 ```
 
 ## Folders
@@ -15,9 +16,9 @@ when it owns one thing, and a folder when it owns a screen plus its form.
 
 ```text
 src/
-  main.tsx            React root, imports the global stylesheet
+  main.tsx            React root, imports the four stylesheets in order
   app/
-    App.tsx           session gate: loading, then Login or the signed-in app
+    App.tsx           session gate: loading, then LoginScreen or the shell
     Shell.tsx         signed-in chrome: top bar, five tab panels, tab bar
     TabBar.tsx        navigation and sign out: props in, markup out
     routes.ts         tab ids, paths, History API routing, document title

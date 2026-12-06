@@ -9,6 +9,7 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 - **Fly app:** `ap27-simply-ledger`, region `sin` (Mumbai `bom` is retired), volume `data` mounted at `/data`.
 - **Main:** `4dfcf97` — merge of PR #2 (`refactor/backend`). In sync with `origin/main`.
 - **Checkpoint branch:** `checkpoint`, cut from `main`. Holds this doc only, so this exact state is easy to return to.
+- **Frontend branch:** `refactor/frontend`, eight commits on top of `main` plus the checkpoint doc merge. Reorganises the web into layers; behavior unchanged, 86 tests green. Not merged.
 - **Tests:** 86 passing (23 core, 52 server, 11 web). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`, the last green `main`; this branch is not merged yet.
 - **Production smoke check:** `/api/health` returns `{ ok: true, db: true }`.
 - **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell; layering is documented in [apps/web/README.md](./apps/web/README.md).
@@ -65,7 +66,7 @@ The web is a five-tab shell over one server snapshot. No router dependency, no d
 apps/web/src/
   main.tsx            React root and the global stylesheet
   app/
-    App.tsx           session gate: loading | Login | signed-in app
+    App.tsx           session gate: loading | LoginScreen | shell
     Shell.tsx         signed-in chrome: top bar, tab panels, tab bar
     TabBar.tsx        navigation and sign out (pure)
     routes.ts         tab ids, paths, History API routing
@@ -210,26 +211,13 @@ adb reverse tcp:5173 tcp:5173
 
 ## Next
 
-1. **Organise the frontend** — the pending refactor, same principle as the backend: one owner per decision, folders named after the product. Target:
-   ```text
-   src/
-     main.tsx
-     app/       App.tsx (session gate), Shell.tsx, TabBar.tsx, routes.ts
-     api/       client.ts, contract.ts
-     state/     LedgerProvider.tsx, useLedger.ts
-     screens/   NetScreen.tsx, LoginScreen.tsx,
-                accounts/, categories/, record/, register/   (screen + its form)
-     lib/       money.ts, dates.ts
-     styles/    tokens.css, base.css, components.css, screens.css
-   ```
-   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` (done) → `styles/` (done) → tests (done).
-2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
-3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
-4. **Date-ranged category totals** — `from`/`to` on category totals.
-5. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
-6. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
-7. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
-8. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes.
+1. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
+2. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
+3. **Date-ranged category totals** — `from`/`to` on category totals.
+4. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
+5. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
+6. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
+7. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes. Also: `formatMoney` renders `1,250.50` as `1,250.5`; a `minimumFractionDigits: 2` in `apps/web/src/lib/money.ts` fixes it, and the spec pins the current behavior.
 
 ## Gotchas
 
@@ -250,4 +238,4 @@ adb reverse tcp:5173 tcp:5173
 
 ## Suggested first message next session
 
-> Read CHECKPOINT.md, SPEC.md, and TECH.md. Do item 1 under **Next**: organise the frontend into `app/`, `api/`, `state/`, `screens/`, `lib/`, and `styles/`, in small commits, with `pnpm typecheck` and `pnpm build` after each. Behavior must not change. Then continue with observations and delta.
+> Read CHECKPOINT.md, SPEC.md, and TECH.md. Continue with observations and delta: `POST /api/observations`, the derived delta, and the book-vs-world UI. Start from `main` after merging `refactor/frontend`, which reorganises the web without changing behavior.
