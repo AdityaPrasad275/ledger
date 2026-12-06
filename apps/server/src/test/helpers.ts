@@ -1,0 +1,94 @@
+import { createApp } from "../app.js";
+import { hashPassword } from "../auth/password.js";
+import { createAuthService } from "../auth/service.js";
+import type { AppConfig } from "../config.js";
+import { openDatabase } from "../db/connection.js";
+import { createLedgerRepository } from "../ledger/repository.js";
+import { createLedgerService } from "../ledger/service.js";
+
+const config: AppConfig = {
+  env: "test",
+  adminUsername: "admin",
+  adminPasswordHash: hashPassword("test-password"),
+  jwtSecret: "test-secret-that-is-long-enough-1234",
+  cookies: { secure: false },
+};
+
+export type TestApp = ReturnType<typeof makeApp>;
+
+export function makeApp() {
+  const db = openDatabase(":memory:");
+  return createApp({
+    db,
+    auth: createAuthService(config),
+    ledger: createLedgerService({ db, repository: createLedgerRepository(db) }),
+    cookies: config.cookies,
+  });
+}
+
+export async function login(app: TestApp, password = "test-password") {
+  const response = await app.request("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin", password }),
+  });
+
+  const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
+  return { response, cookie };
+}
+
+export async function signedInApp() {
+  const app = makeApp();
+  const { cookie } = await login(app);
+  return { app, cookie };
+}
+
+export type LedgerStateBody = {
+  accounts: Array<{ id: string; path: string; balancePaise: number }>;
+  categories: Array<{ id: string; path: string; totalPaise: number }>;
+};
+
+export type NodeBody = {
+  node: { id: string; path: string; kind: string };
+  state: LedgerStateBody;
+};
+
+export type TransferBody = {
+  transfer: { id: string; amountPaise: number };
+  state: LedgerStateBody;
+};
+
+export async function postJson<T>(
+  app: TestApp,
+  path: string,
+  cookie: string,
+  body: unknown,
+): Promise<{ response: Response; body: T }> {
+  const response = await app.request(path, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify(body),
+  });
+  return { response, body: (await response.json()) as T };
+}
+
+export async function createNode(
+  app: TestApp,
+  cookie: string,
+  body: Record<string, unknown>,
+) {
+  return postJson<NodeBody>(app, "/api/nodes", cookie, body);
+}
+
+export async function createTransfer(
+  app: TestApp,
+  cookie: string,
+  body: Record<string, unknown>,
+) {
+  return postJson<TransferBody>(app, "/api/transfers", cookie, body);
+}
+
+export async function getState(app: TestApp, cookie: string) {
+  const response = await app.request("/api/state", { headers: { cookie } });
+  return (await response.json()) as LedgerStateBody;
+}

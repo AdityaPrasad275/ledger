@@ -6,7 +6,7 @@ import { seed } from "./seed.js";
 
 // Local default: <repo>/data/ledger.db, independent of the working directory.
 // Production overrides this with DATABASE_PATH (Fly sets /data/ledger.db).
-const DEFAULT_DATABASE_PATH = resolve(import.meta.dirname, "../../../data/ledger.db");
+const DEFAULT_DATABASE_PATH = resolve(import.meta.dirname, "../../../../data/ledger.db");
 
 export type Db = DatabaseSync;
 
@@ -39,4 +39,10 @@ export function withTransaction<T>(db: DatabaseSync, work: () => T): T {
     db.exec("ROLLBACK");
     throw error;
   }
+}
+
+/** A cheap database liveness check for the public health route. */
+export function pingDatabase(db: DatabaseSync): boolean {
+  const row = db.prepare("SELECT 1 AS ok").get() as { ok: number } | undefined;
+  return row?.ok === 1;
 }

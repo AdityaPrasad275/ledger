@@ -1,13 +1,14 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AuthService } from "../auth/service.js";
-import { ValidationError } from "../errors.js";
+import type { AuthService } from "../../auth/service.js";
+import { ValidationError } from "../../errors.js";
 import {
   clearSessionCookie,
   setSessionCookie,
   type SessionCookieOptions,
-} from "../http/cookies.js";
-import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
+} from "../cookies.js";
+import { requireAuth } from "../middleware/require-auth.js";
+import type { AppEnv } from "../types.js";
 
 const loginSchema = z.object({
   username: z.string().min(1).max(64),

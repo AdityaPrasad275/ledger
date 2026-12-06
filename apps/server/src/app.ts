@@ -3,13 +3,14 @@ import type { DatabaseSync } from "node:sqlite";
 import type { AuthService } from "./auth/service.js";
 import type { LedgerService } from "./ledger/service.js";
 import type { SessionCookieOptions } from "./http/cookies.js";
-import type { AppEnv } from "./http/middleware/require-auth.js";
+import type { AppEnv } from "./http/types.js";
 import { errorHandler } from "./http/error-handler.js";
 import { sameOrigin } from "./http/middleware/same-origin.js";
-import { authRoutes } from "./routes/auth.js";
-import { nodeRoutes } from "./routes/nodes.js";
-import { stateRoutes } from "./routes/state.js";
-import { transferRoutes } from "./routes/transfers.js";
+import { authRoutes } from "./http/routes/auth.js";
+import { healthRoutes } from "./http/routes/health.js";
+import { nodeRoutes } from "./http/routes/nodes.js";
+import { stateRoutes } from "./http/routes/state.js";
+import { transferRoutes } from "./http/routes/transfers.js";
 // TODO: revisit shared type placement once the API surface grows.
 export type AppDependencies = {
   db: DatabaseSync;
@@ -23,14 +24,7 @@ export function createApp({ db, auth, ledger, cookies }: AppDependencies): Hono<
 
   app.use("*", sameOrigin);
 
-  app.get("/api/health", (c) => {
-    const row = db.prepare("SELECT 1 AS ok").get() as { ok: number } | undefined;
-    return c.json({
-      ok: true,
-      db: row?.ok === 1,
-      time: new Date().toISOString(),
-    });
-  });
+  app.route("/api/health", healthRoutes(db));
 
   app.route("/api/auth", authRoutes(auth, cookies));
   app.route("/api/state", stateRoutes(ledger, auth));

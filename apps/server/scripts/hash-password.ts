@@ -1,4 +1,4 @@
-import { hashPassword } from "../auth/password.js";
+import { hashPassword } from "../src/auth/password.js";
 
 const password = process.argv[2];
 

@@ -7,7 +7,7 @@ import { createAuthService } from "./auth/service.js";
 import { loadConfig } from "./config.js";
 import { createLedgerRepository } from "./ledger/repository.js";
 import { createLedgerService } from "./ledger/service.js";
-import { openDatabase } from "./db.js";
+import { openDatabase } from "./db/connection.js";
 
 // Local convenience: load <repo>/.env if it exists. Deployments set env vars directly.
 const envFile = resolve(import.meta.dirname, "../../../.env");

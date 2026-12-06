@@ -1,7 +1,7 @@
 import type { Context, ErrorHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { AppError } from "../errors.js";
-import type { AppEnv } from "./middleware/require-auth.js";
+import type { AppEnv } from "./types.js";
 
 function errorBody(error: AppError) {
   const body: {

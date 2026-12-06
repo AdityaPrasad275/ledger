@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openDatabase } from "../db.js";
+import { openDatabase } from "../db/connection.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
 import { createLedgerRepository } from "./repository.js";
 import { createLedgerService, type LedgerService } from "./service.js";

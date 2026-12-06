@@ -3,12 +3,7 @@ import { getCookie } from "hono/cookie";
 import { SESSION_COOKIE } from "../cookies.js";
 import type { AuthService } from "../../auth/service.js";
 import { UnauthorizedError } from "../../errors.js";
-
-export type AppEnv = {
-  Variables: {
-    username: string;
-  };
-};
+import type { AppEnv } from "../types.js";
 
 export function requireAuth(auth: AuthService): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
