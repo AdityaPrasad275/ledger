@@ -3,6 +3,11 @@ import { api } from "../api/client";
 import type { User } from "../api/contract";
 import { messageOf } from "../lib/errors";
 
+type Draft = {
+  username: string;
+  password: string;
+};
+
 export function LoginScreen({
   onSignedIn,
   notice,
@@ -10,10 +15,13 @@ export function LoginScreen({
   onSignedIn: (user: User) => void;
   notice?: string | null;
 }) {
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("");
+  const [draft, setDraft] = useState<Draft>({ username: "admin", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  function patch(next: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...next }));
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -23,7 +31,7 @@ export function LoginScreen({
     try {
       const user = await api<User>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(draft),
       });
       onSignedIn(user);
     } catch (err) {
@@ -42,8 +50,8 @@ export function LoginScreen({
         <label className="field">
           <span className="label">username</span>
           <input
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
+            value={draft.username}
+            onChange={(event) => patch({ username: event.target.value })}
             autoComplete="username"
           />
         </label>
@@ -52,8 +60,8 @@ export function LoginScreen({
           <span className="label">password</span>
           <input
             type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            value={draft.password}
+            onChange={(event) => patch({ password: event.target.value })}
             autoComplete="current-password"
             autoFocus
           />

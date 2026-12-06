@@ -59,8 +59,10 @@ src/
   returned and decides whether the register is now stale. No screen knows how
   to refetch.
 - Screens orchestrate: read the snapshot, choose layout, wire callbacks.
-- Forms own their draft and their client-side validation, then report through
-  `onSaved`. The server is still the source of truth for the rules.
+- Each form holds one `draft` object and patches it (`patch({ amount: "" })`)
+  instead of one `useState` per field. The form validates before the POST; the
+  server is still the source of truth, and success is reported through
+  `onSaved`.
 - Display components are pure. `RegisterList` and `TabBar` take props and return
   markup.
 - The web never recomputes ledger math. Balances and totals arrive from the

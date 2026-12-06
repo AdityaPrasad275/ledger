@@ -9,8 +9,8 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 - **Fly app:** `ap27-simply-ledger`, region `sin` (Mumbai `bom` is retired), volume `data` mounted at `/data`.
 - **Main:** `4dfcf97` — merge of PR #2 (`refactor/backend`). In sync with `origin/main`.
 - **Checkpoint branch:** `checkpoint`, cut from `main`. Holds this doc only, so this exact state is easy to return to.
-- **Frontend branch:** `refactor/frontend`, eight commits on top of `main` plus the checkpoint doc merge. Reorganises the web into layers; behavior unchanged, 86 tests green. Not merged.
-- **Tests:** 86 passing (23 core, 52 server, 11 web). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`, the last green `main`; this branch is not merged yet.
+- **Frontend branch:** `refactor/frontend`, ten commits on top of `main` plus the checkpoint doc merge. Reorganises the web into layers and consolidates the forms; behavior unchanged, 89 tests green. Not merged.
+- **Tests:** 89 passing (23 core, 52 server, 14 web). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`, the last green `main`; this branch is not merged yet.
 - **Production smoke check:** `/api/health` returns `{ ok: true, db: true }`.
 - **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell; layering is documented in [apps/web/README.md](./apps/web/README.md).
 
@@ -107,7 +107,7 @@ Rules worth keeping:
 - `api/contract.ts` is a wire contract that mirrors the server's read model. It is not a UI model.
 - `state/LedgerProvider.tsx` is the only owner of server state. Screens get one mutation entry, `applyWrite`: it replaces the snapshot with what the server returned and decides whether the register is now stale. No screen knows how to refetch.
 - Screens orchestrate: read the snapshot, choose layout, wire callbacks. No `fetch`, no formatting rules.
-- Forms own their draft and their client-side validation, then report through `onSaved`. The server is still the source of truth.
+- Each form holds one `draft` object and patches it instead of one `useState` per field. The form validates before the POST; the server is still the source of truth.
 - Display components are pure. `RegisterList` and `TabBar` take props and return markup.
 - The web never recomputes ledger math. Balances and totals arrive from the API; `@ledger/core` owns the money primitives.
 - Tabs are routes without a router. The server's SPA fallback makes refresh, deep links, and Back work.

@@ -1,8 +1,14 @@
 import { slugify } from "@ledger/core";
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
-import { messageOf } from "../../lib/errors";
 import type { Category, LedgerState, NodeResponse } from "../../api/contract";
+import { messageOf } from "../../lib/errors";
+
+type Draft = {
+  name: string;
+  kind: "expense" | "income";
+  parentId: string;
+};
 
 export function CategoryForm({
   categories,
@@ -13,27 +19,28 @@ export function CategoryForm({
   onSaved: (state: LedgerState) => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<"expense" | "income">("expense");
-  const [parentId, setParentId] = useState("");
+  const [draft, setDraft] = useState<Draft>({ name: "", kind: "expense", parentId: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function patch(next: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...next }));
+  }
+
   const parents = useMemo(
-    () => categories.filter((category) => category.kind === kind),
-    [categories, kind],
+    () => categories.filter((category) => category.kind === draft.kind),
+    [categories, draft.kind],
   );
 
-  const parent = parents.find((category) => category.id === parentId) ?? null;
-  const preview = parent
-    ? `${parent.path}/${slugify(name) || "…"}`
-    : slugify(name) || "…";
+  const parent = parents.find((category) => category.id === draft.parentId) ?? null;
+  const preview = parent ? `${parent.path}/${slugify(draft.name) || "…"}` : slugify(draft.name) || "…";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
 
-    if (!name.trim()) {
+    const name = draft.name.trim();
+    if (!name) {
       setError("Give the category a name.");
       return;
     }
@@ -43,9 +50,9 @@ export function CategoryForm({
       const body = await api<NodeResponse>("/api/nodes", {
         method: "POST",
         body: JSON.stringify({
-          kind,
-          name: name.trim(),
-          ...(parentId ? { parentId } : {}),
+          kind: draft.kind,
+          name,
+          ...(draft.parentId ? { parentId: draft.parentId } : {}),
         }),
       });
       onSaved(body.state);
@@ -63,8 +70,8 @@ export function CategoryForm({
         <label className="field">
           <span className="label">name</span>
           <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
+            value={draft.name}
+            onChange={(event) => patch({ name: event.target.value })}
             placeholder="food, chai, salary"
             autoFocus
           />
@@ -73,11 +80,10 @@ export function CategoryForm({
         <label className="field">
           <span className="label">kind</span>
           <select
-            value={kind}
-            onChange={(event) => {
-              setKind(event.target.value as "expense" | "income");
-              setParentId("");
-            }}
+            value={draft.kind}
+            onChange={(event) =>
+              patch({ kind: event.target.value as Draft["kind"], parentId: "" })
+            }
           >
             <option value="expense">expense</option>
             <option value="income">income</option>
@@ -87,7 +93,10 @@ export function CategoryForm({
 
       <label className="field">
         <span className="label">parent category</span>
-        <select value={parentId} onChange={(event) => setParentId(event.target.value)}>
+        <select
+          value={draft.parentId}
+          onChange={(event) => patch({ parentId: event.target.value })}
+        >
           <option value="">none — a root category</option>
           {parents.map((category) => (
             <option value={category.id} key={category.id}>

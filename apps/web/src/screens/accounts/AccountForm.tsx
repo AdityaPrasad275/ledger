@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
+import type { LedgerState, NodeResponse } from "../../api/contract";
 import { localToday } from "../../lib/dates";
 import { messageOf } from "../../lib/errors";
 import { parseRupeesToPaise } from "../../lib/money";
-import type { LedgerState, NodeResponse } from "../../api/contract";
+
+type Draft = {
+  name: string;
+  kind: "asset" | "liability";
+  opening: string;
+  date: string;
+};
 
 export function AccountForm({
   onSaved,
@@ -12,26 +19,32 @@ export function AccountForm({
   onSaved: (state: LedgerState, registerChanged: boolean) => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<"asset" | "liability">("asset");
-  const [opening, setOpening] = useState("");
-  const [date, setDate] = useState(localToday());
+  const [draft, setDraft] = useState<Draft>({
+    name: "",
+    kind: "asset",
+    opening: "",
+    date: localToday(),
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function patch(next: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...next }));
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
 
-    const trimmed = name.trim();
-    if (!trimmed) {
+    const name = draft.name.trim();
+    if (!name) {
       setError("Give the account a name.");
       return;
     }
 
     let openingBalancePaise = 0;
-    if (opening.trim()) {
-      const parsed = parseRupeesToPaise(opening);
+    if (draft.opening.trim()) {
+      const parsed = parseRupeesToPaise(draft.opening);
       if (parsed === null) {
         setError("Opening balance must be a positive amount, like 5000 or 4990.50.");
         return;
@@ -44,10 +57,10 @@ export function AccountForm({
       const body = await api<NodeResponse>("/api/nodes", {
         method: "POST",
         body: JSON.stringify({
-          kind,
-          name: trimmed,
+          kind: draft.kind,
+          name,
           openingBalancePaise,
-          openingBalanceDate: date,
+          openingBalanceDate: draft.date,
         }),
       });
       onSaved(body.state, openingBalancePaise > 0);
@@ -65,8 +78,8 @@ export function AccountForm({
         <label className="field">
           <span className="label">name</span>
           <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
+            value={draft.name}
+            onChange={(event) => patch({ name: event.target.value })}
             placeholder="UPI, cash, card"
             autoFocus
           />
@@ -75,8 +88,8 @@ export function AccountForm({
         <label className="field">
           <span className="label">kind</span>
           <select
-            value={kind}
-            onChange={(event) => setKind(event.target.value as "asset" | "liability")}
+            value={draft.kind}
+            onChange={(event) => patch({ kind: event.target.value as Draft["kind"] })}
           >
             <option value="asset">asset</option>
             <option value="liability">liability</option>
@@ -86,12 +99,12 @@ export function AccountForm({
 
       <div className="field-row">
         <label className="field">
-          <span className="label">{kind === "asset" ? "opening balance" : "opening owed"}</span>
+          <span className="label">{draft.kind === "asset" ? "opening balance" : "opening owed"}</span>
           <div className="input-money">
             <span aria-hidden="true">₹</span>
             <input
-              value={opening}
-              onChange={(event) => setOpening(event.target.value)}
+              value={draft.opening}
+              onChange={(event) => patch({ opening: event.target.value })}
               inputMode="decimal"
               placeholder="0"
             />
@@ -100,7 +113,11 @@ export function AccountForm({
 
         <label className="field">
           <span className="label">as of</span>
-          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <input
+            type="date"
+            value={draft.date}
+            onChange={(event) => patch({ date: event.target.value })}
+          />
         </label>
       </div>
 
