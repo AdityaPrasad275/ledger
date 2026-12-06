@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
-import { api, ApiError } from "./api/client";
-import { Ledger } from "./Ledger";
-import { Login } from "./Login";
-import type { User } from "./api/contract";
+import { api, ApiError } from "../api/client";
+import type { User } from "../api/contract";
+import { Login } from "../Login";
+import { LedgerProvider } from "../state/LedgerProvider";
+import { Shell } from "./Shell";
 
-export default function App() {
+/**
+ * Session gate. Everything above the shell is about who is signed in; the
+ * ledger snapshot only exists once there is a session.
+ */
+export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,11 +54,8 @@ export default function App() {
   }
 
   return (
-    <Ledger
-      user={user}
-      onSignedOut={() => {
-        setUser(null);
-      }}
-    />
+    <LedgerProvider>
+      <Shell user={user} onSignedOut={() => setUser(null)} />
+    </LedgerProvider>
   );
 }

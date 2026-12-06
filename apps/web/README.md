@@ -3,7 +3,7 @@
 One screen at a time, one snapshot behind all of them.
 
 ```text
-URL  →  tabs.ts  →  Ledger shell  →  screen  →  ledger snapshot  →  api.ts  →  JSON
+URL  →  routes.ts  →  Shell  →  screen  →  ledger snapshot  →  api/client.ts  →  JSON
                                                       ↓
                                         form POST returns state → snapshot replaced
 ```
@@ -15,9 +15,11 @@ Today the package is flat. The filename suffix carries the role.
 ```text
 src/
   main.tsx            React root, imports the global stylesheet
-  App.tsx             session gate: loading, then Login or the signed-in app
-  Ledger.tsx          shell: provider, top bar, tab panels, tab bar
-  tabs.ts             tab ids, paths, History API routing, document title
+  app/
+    App.tsx           session gate: loading, then Login or the signed-in app
+    Shell.tsx         signed-in chrome: top bar, five tab panels, tab bar
+    TabBar.tsx        navigation and sign out: props in, markup out
+    routes.ts         tab ids, paths, History API routing, document title
   api/
     client.ts         fetch wrapper and ApiError
     contract.ts       wire types; mirrors the server's read model
@@ -40,7 +42,6 @@ src/
   TransferForm.tsx
 
   Register.tsx        register list rendering: props in, markup out
-  TabBar.tsx          navigation and sign out: props in, markup out
   styles.css          tokens, base, primitives, shell
 ```
 
@@ -61,8 +62,8 @@ src/
   markup.
 - The web never recomputes ledger math. Balances and totals arrive from the
   API; `@ledger/core` owns the money primitives, and `lib/money.ts` only formats.
-- Tabs are routes without a router. `tabs.ts` maps path ⇄ tab, and the server's
-  SPA fallback makes refresh, deep links, and Back work.
+- Tabs are routes without a router. `app/routes.ts` maps path ⇄ tab, and the
+  server's SPA fallback makes refresh, deep links, and Back work.
 - No router, no data-fetching library, no CSS framework. Each is a deliberate
   skip at this size, not an oversight.
 

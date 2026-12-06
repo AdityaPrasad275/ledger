@@ -64,9 +64,11 @@ The web is a five-tab shell over one server snapshot. No router dependency, no d
 ```text
 apps/web/src/
   main.tsx            React root and the global stylesheet
-  App.tsx             session gate: loading | Login | signed-in app
-  Ledger.tsx          shell: provider, top bar, tab panels, tab bar
-  tabs.ts             tab ids, paths, History API routing
+  app/
+    App.tsx           session gate: loading | Login | signed-in app
+    Shell.tsx         signed-in chrome: top bar, tab panels, tab bar
+    TabBar.tsx        navigation and sign out (pure)
+    routes.ts         tab ids, paths, History API routing
   api/
     client.ts         fetch wrapper and ApiError
     contract.ts       wire types; mirrors the server read model
@@ -79,14 +81,13 @@ apps/web/src/
   *Screen.tsx         one per tab: reads the snapshot, lays out, passes callbacks
   *Form.tsx           draft state, validation, one POST, reports the new state
   Register.tsx        register list rendering (pure)
-  TabBar.tsx          navigation and sign out (pure)
   styles.css          tokens, base, primitives, shell
 ```
 
 Render story:
 
 ```text
-URL → tabs.ts → Ledger shell → matching screen → ledger snapshot → api.ts → JSON
+URL → routes.ts → Shell → matching screen → ledger snapshot → api/client.ts → JSON
                                       ↓
                             form POST → server returns state → snapshot replaced
 ```
@@ -215,7 +216,7 @@ adb reverse tcp:5173 tcp:5173
    ```
    Comes with it: add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
 
-   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` → `screens/` → `styles/` → tests.
+   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` → `styles/` → tests.
 2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
 4. **Date-ranged category totals** — `from`/`to` on category totals.
