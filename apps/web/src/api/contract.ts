@@ -24,6 +24,8 @@ export type LedgerState = {
   categories: Category[];
 };
 
+export type OperationKind = "spend" | "receive" | "move" | "refund";
+
 export type Transfer = {
   id: string;
   fromId: string;
@@ -31,6 +33,7 @@ export type Transfer = {
   amountPaise: number;
   date: string;
   note: string | null;
+  counterparty: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -45,6 +48,7 @@ export type NodeRef = {
 export type RegisterTransfer = Transfer & {
   from: NodeRef;
   to: NodeRef;
+  operation: OperationKind | null;
 };
 
 export type NodeResponse = {
@@ -53,6 +57,12 @@ export type NodeResponse = {
 };
 
 export type TransferResponse = {
+  transfer: Transfer;
+  state: LedgerState;
+};
+
+export type OperationResponse = {
+  operation: OperationKind;
   transfer: Transfer;
   state: LedgerState;
 };

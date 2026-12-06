@@ -1,7 +1,9 @@
 import {
   categoryTotal,
   displayBalance,
+  operationKindForTransfer,
   type Node,
+  type OperationKind,
   type Transfer,
 } from "@ledger/core";
 
@@ -38,6 +40,7 @@ export type NodeRef = {
 export type RegisterEntry = Transfer & {
   from: NodeRef;
   to: NodeRef;
+  operation: OperationKind | null;
 };
 
 /** The home screen in one read: account balances and category totals. */
@@ -92,6 +95,7 @@ export function buildRegister(
         ...transfer,
         from: { id: from.id, name: from.name, path: from.path, kind: from.kind },
         to: { id: to.id, name: to.name, path: to.path, kind: to.kind },
+        operation: operationKindForTransfer(from, to),
       },
     ];
   });

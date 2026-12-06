@@ -1,9 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
   isInSubtree,
+  planOperation,
   slugify,
   validateTransfer,
   type Node,
+  type Operation,
   type Transfer,
 } from "@ledger/core";
 import { withTransaction } from "../db/connection.js";
@@ -35,7 +37,11 @@ export type CreateTransferInput = {
   amountPaise: number;
   date: string;
   note?: string;
+  counterparty?: string;
 };
+
+/** An operation plus the optional client id used for idempotent retries. */
+export type CreateOperationInput = Operation & { id?: string };
 
 export type RegisterFilters = {
   limit: number;
@@ -52,6 +58,12 @@ export interface LedgerService {
     transfer: Transfer;
     state: LedgerState;
     created: boolean;
+  };
+  createOperation(input: CreateOperationInput): {
+    transfer: Transfer;
+    state: LedgerState;
+    created: boolean;
+    operation: Operation["kind"];
   };
   listRegister(filters: RegisterFilters): RegisterEntry[];
 }
@@ -141,6 +153,7 @@ export function createLedgerService({
             amountPaise: openingBalance,
             date: openingDate,
             note: "Opening balance",
+            counterparty: null,
             createdAt: now,
             updatedAt: now,
           });
@@ -176,6 +189,7 @@ export function createLedgerService({
 
       const id = input.id ?? crypto.randomUUID();
       const note = input.note?.trim() ? input.note.trim() : null;
+      const counterparty = input.counterparty?.trim() ? input.counterparty.trim() : null;
       const now = new Date().toISOString();
 
       repository.insertTransfer({
@@ -185,12 +199,64 @@ export function createLedgerService({
         amountPaise: input.amountPaise,
         date: input.date,
         note,
+        counterparty,
         createdAt: now,
         updatedAt: now,
       });
 
       const transfer = repository.getTransfer(id)!;
       return { transfer, state: snapshot(), created: true };
+    },
+
+    createOperation(input) {
+      if (input.id) {
+        const existing = repository.getTransfer(input.id);
+        if (existing) {
+          return {
+            transfer: existing,
+            state: snapshot(),
+            created: false,
+            operation: input.kind,
+          };
+        }
+      }
+
+      const ids =
+        input.kind === "move"
+          ? [input.fromAccountId, input.toAccountId]
+          : [input.accountId, input.categoryId];
+
+      const nodes = new Map<string, Node>();
+      for (const nodeId of ids) {
+        const node = repository.getNode(nodeId);
+        if (node) nodes.set(nodeId, node);
+      }
+
+      const plan = planOperation(input, nodes);
+      if (!plan.ok) {
+        if (plan.code === "MISSING_ACCOUNT" || plan.code === "MISSING_CATEGORY") {
+          throw new NotFoundError(plan.message);
+        }
+        throw new ValidationError(plan.message, plan.code);
+      }
+
+      const id = input.id ?? crypto.randomUUID();
+      const now = new Date().toISOString();
+
+      repository.insertTransfer({
+        id,
+        ...plan.transfer,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const transfer = repository.getTransfer(id)!;
+      return {
+        transfer,
+        state: snapshot(),
+        created: true,
+        operation: input.kind,
+      };
     },
 
     listRegister(filters) {

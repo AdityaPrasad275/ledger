@@ -26,6 +26,7 @@ function transfer(id: string, fromId: string, toId: string, amount: number): Tra
     amountPaise: paise(amount),
     date: "2026-12-05",
     note: null,
+    counterparty: null,
     createdAt: at,
     updatedAt: at,
   };

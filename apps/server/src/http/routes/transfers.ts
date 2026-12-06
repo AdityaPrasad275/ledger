@@ -23,6 +23,7 @@ const createTransferSchema = z.object({
   amountPaise: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   date: dateSchema,
   note: z.string().trim().max(200).optional(),
+  counterparty: z.string().trim().max(120).optional(),
 });
 
 const registerQuerySchema = z.object({

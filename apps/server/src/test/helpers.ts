@@ -58,6 +58,12 @@ export type TransferBody = {
   state: LedgerStateBody;
 };
 
+export type OperationBody = {
+  operation: string;
+  transfer: { id: string; amountPaise: number; counterparty: string | null };
+  state: LedgerStateBody;
+};
+
 export async function postJson<T>(
   app: TestApp,
   path: string,
@@ -86,6 +92,14 @@ export async function createTransfer(
   body: Record<string, unknown>,
 ) {
   return postJson<TransferBody>(app, "/api/transfers", cookie, body);
+}
+
+export async function createOperation(
+  app: TestApp,
+  cookie: string,
+  body: Record<string, unknown>,
+) {
+  return postJson<OperationBody>(app, "/api/operations", cookie, body);
 }
 
 export async function getState(app: TestApp, cookie: string) {

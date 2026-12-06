@@ -25,6 +25,7 @@ interface TransferRow {
   amount_paise: number;
   date: string;
   note: string | null;
+  counterparty: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -33,7 +34,7 @@ const NODE_COLUMNS =
   "id, kind, name, path, parent_id, system, created_at, updated_at, archived_at";
 
 const TRANSFER_COLUMNS =
-  "id, from_id, to_id, amount_paise, date, note, created_at, updated_at";
+  "id, from_id, to_id, amount_paise, date, note, counterparty, created_at, updated_at";
 
 function toNode(row: NodeRow): Node {
   return {
@@ -57,6 +58,7 @@ function toTransfer(row: TransferRow): Transfer {
     amountPaise: paise(row.amount_paise),
     date: row.date,
     note: row.note,
+    counterparty: row.counterparty,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -79,6 +81,7 @@ export type NewTransfer = {
   amountPaise: number;
   date: string;
   note: string | null;
+  counterparty: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -158,8 +161,9 @@ export function createLedgerRepository(db: DatabaseSync): LedgerRepository {
 
     insertTransfer(transfer) {
       db.prepare(
-        `INSERT INTO transfers (id, from_id, to_id, amount_paise, date, note, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transfers
+           (id, from_id, to_id, amount_paise, date, note, counterparty, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         transfer.id,
         transfer.fromId,
@@ -167,6 +171,7 @@ export function createLedgerRepository(db: DatabaseSync): LedgerRepository {
         transfer.amountPaise,
         transfer.date,
         transfer.note,
+        transfer.counterparty,
         transfer.createdAt,
         transfer.updatedAt,
       );
