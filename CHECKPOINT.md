@@ -4,11 +4,11 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 
 ## Latest slice — four operations (6 Dec)
 
-The write path is now `POST /api/operations` with four shapes: **spend, receive, move, refund**. A transfer stores `counterparty`; the register derives `operation` from the endpoints. The Record screen has four modes with a sentence preview, and the register is category-first (arrows only for moves). 119 tests pass (35 core, 60 server, 24 web); commits `3d2c078` and `d1873a8`.
+The write path is now `POST /api/operations` with four shapes: **spend, receive, move, refund**. A transfer stores `counterparty`; the register derives `operation` from the endpoints. The Record screen has four modes with a sentence preview, and the register is category-first (arrows only for moves). Accounts are signed (negative = owed); they are created by name at zero, and a **Set balance** action posts a visible `genesis ↔ account` adjustment. 127 tests pass (35 core, 66 server, 26 web); commits `3d2c078`, `d1873a8`, `96f9102`.
 
 The counts and commits in the status below predate this slice.
 
-Deferred: owing, participants, settlement, and signed person tabs. See [TO_THINK_ABOUT.md](./TO_THINK_ABOUT.md). Group expenses are approximate for now; solo card bills are exact.
+Deferred: owing, participants, settlement, and multiplayer. See [TO_THINK_ABOUT.md](./TO_THINK_ABOUT.md). The event-by-event model keeps solo card bills exact; group expenses can be exact too if the reimburse events are recorded.
 
 ## Status
 
@@ -217,13 +217,13 @@ adb reverse tcp:5173 tcp:5173
 - No LLM/NLP. Explicit input.
 - Security: httpOnly `SameSite=Strict` session cookie, `Secure` in production; `Origin` check on mutations; login rate limit; prepared SQL; typed errors that do not leak internals.
 
-## Input mechanics — the next small slice
+## Input mechanics — built
 
-- Account creation: "current balance" is optional; blank means 0. No forced bank check.
-- Person accounts and cards start at 0; the spend / reimburse / move events create the balance.
-- Add a **Set balance** action on an account: enter what the bank says; the app computes the delta and posts a visible `genesis ↔ account` transfer labeled "balance adjustment." No arithmetic by the user, no silent edit.
-- Re-setting later posts another adjustment; the history shows it.
-- The signed-account display (labels flip between credit/owed and owes you/you owe) is still deferred; the numbers can cross zero today.
+- Account creation: name only; starts at 0. No bank check at creation.
+- Balances are signed: negative means owed. The account list and Net screen use the sign; no asset/liability labels in the UI.
+- **Set balance** on an account row: enter what the bank says (negative if you owe). The app computes the delta and posts a visible `genesis ↔ account` transfer labeled "Balance adjustment."
+- Re-setting to the same number is a no-op; a later set posts another adjustment.
+- The DB still stores `asset`/`liability` as an internal label; the API and UI no longer expose it.
 
 ## Next
 

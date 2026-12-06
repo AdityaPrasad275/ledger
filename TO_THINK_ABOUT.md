@@ -67,7 +67,11 @@ A person is a tab, not an asset or a liability forever.
 
 The card already proves it: prepay ₹5,000 → +5,000 credit; spend ₹7,000 → −2,000 owed. The sign flips. Rahul's tab is the same: positive = he owes you, negative = you owe him. One account per person; no two-account workaround, no netting feature.
 
-This needs a **signed account balance** plus a label (bank, cash, card, person) instead of a hard asset/liability kind. Deferred; it is the deeper change. For now, a person can be an asset (receivable) or a liability (payable) account, with the opening at 0.
+**Built:** the display is signed; the account list and Net screen use the sign; the account form no longer asks asset/liability; a **Set balance** action posts the adjustment.
+
+**Still internal:** the DB keeps `asset`/`liability` as a label.
+
+**Still deferred:** the person-tab label ("owes you" / "you owe") and netting. One account per person works today with a signed balance; the DB kind is internal.
 
 ## Multiplayer
 
@@ -107,5 +111,5 @@ The IOU is a **shared edge** between two books. In double-entry, my +3,000 recei
 - No participant/split UI. Record events one by one.
 - Keep the four operations. Refund becomes **Reimburse** when the destination is a person.
 - The card bill stays exact; the food total nets via the reimbursement events.
-- Person accounts: asset/liability for now; signed tab later.
+- Person accounts: one account with a signed balance; the DB kind is internal. Netting and multiplayer later.
 - Multiplayer: note only. The personal ledger with person tabs already lets you track what Rahul owes without his participation.

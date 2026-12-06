@@ -36,7 +36,7 @@ src/
     LoginScreen.tsx   the signed-out screen
     NetScreen.tsx     one per tab. Read the snapshot, lay out the screen, pass
                       callbacks. No fetch, no formatting rules.
-    accounts/         AccountsScreen.tsx + AccountForm.tsx
+    accounts/         AccountsScreen.tsx + AccountForm.tsx + SetBalanceForm.tsx
     categories/       CategoriesScreen.tsx + CategoryForm.tsx
     record/           RecordScreen.tsx + OperationForm.tsx
     register/         RegisterScreen.tsx + RegisterList.tsx
@@ -72,6 +72,10 @@ src/
   markup.
 - The web never recomputes ledger math. Balances and totals arrive from the
   API; `@ledger/core` owns the money primitives, and `lib/money.ts` only formats.
+- Account balances are signed. The account list shows the number; negative means
+  owed. **Set balance** sends the number to `/api/accounts/:id/balance`; the
+  server computes the delta and posts the adjustment. The form does not do the
+  arithmetic.
 - Tabs are routes without a router. `app/routes.ts` maps path ⇄ tab, and the
   server's SPA fallback makes refresh, deep links, and Back work.
 - No router, no data-fetching library, no CSS framework. Each is a deliberate
