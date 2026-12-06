@@ -1,17 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { DatabaseSync } from "node:sqlite";
 import type { AuthService } from "../auth/service.js";
+import { ValidationError } from "../errors.js";
 import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
-import { isCalendarDate } from "../dates.js";
-import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
-import {
-  buildState,
-  getNode,
-  getNodeByPath,
-  listNodes,
-  listTransfers,
-} from "../store.js";
+import type { LedgerService } from "../ledger/service.js";
 
 const idSchema = z
   .string()
@@ -29,19 +21,7 @@ const createNodeSchema = z.object({
     .optional(),
 });
 
-/** A URL-safe path segment derived from the display name. */
-function slugify(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-}
-
-export function nodeRoutes(db: DatabaseSync, auth: AuthService): Hono<AppEnv> {
+export function nodeRoutes(ledger: LedgerService, auth: AuthService): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   app.use("*", requireAuth(auth));
 
@@ -56,93 +36,11 @@ export function nodeRoutes(db: DatabaseSync, auth: AuthService): Hono<AppEnv> {
       );
     }
 
-    const input = parsed.data;
-    const id = input.id ?? crypto.randomUUID();
-
-    // A retried create returns the row it already made.
-    const existing = getNode(db, id);
-    if (existing) {
-      return c.json({ node: existing, state: buildState(listNodes(db), listTransfers(db)) }, 200);
-    }
-
-    const name = input.name.trim();
-    const slug = slugify(name);
-    if (!slug) {
-      throw new ValidationError("Name must contain a letter or digit.");
-    }
-
-    const parent = input.parentId ? getNode(db, input.parentId) : null;
-    if (input.parentId && !parent) {
-      throw new NotFoundError("Parent node not found.");
-    }
-    if (parent && (parent.system || parent.archivedAt)) {
-      throw new ValidationError("That parent is not available.");
-    }
-    if (parent && !(parent.kind === "expense" || parent.kind === "income")) {
-      throw new ValidationError("Only categories can have children.");
-    }
-    if (parent && parent.kind !== input.kind) {
-      throw new ValidationError("A child must have the same kind as its parent.");
-    }
-
-    const path = parent ? `${parent.path}/${slug}` : slug;
-    if (getNodeByPath(db, path)) {
-      throw new ConflictError(`A node already exists at "${path}".`);
-    }
-
-    const openingBalance = input.openingBalancePaise ?? 0;
-    if (
-      input.openingBalancePaise !== undefined &&
-      input.kind !== "asset" &&
-      input.kind !== "liability"
-    ) {
-      throw new ValidationError("Only accounts (asset or liability) can have an opening balance.");
-    }
-
-    const openingDate = input.openingBalanceDate ?? new Date().toISOString().slice(0, 10);
-    if (!isCalendarDate(openingDate)) {
-      throw new ValidationError("Opening balance date is not a real date.");
-    }
-
-    const now = new Date().toISOString();
-
-    db.exec("BEGIN");
-    try {
-      db.prepare(
-        `INSERT INTO nodes (id, kind, name, path, parent_id, system, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
-      ).run(id, input.kind, name, path, parent?.id ?? null, now, now);
-
-      if (openingBalance > 0) {
-        const [fromId, toId] =
-          input.kind === "asset" ? ["genesis", id] : [id, "genesis"];
-
-        db.prepare(
-          `INSERT INTO transfers (id, from_id, to_id, amount_paise, date, note, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        ).run(
-          `opening-${id}`,
-          fromId,
-          toId,
-          openingBalance,
-          openingDate,
-          "Opening balance",
-          now,
-          now,
-        );
-      }
-
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
-
-    const node = getNode(db, id)!;
+    const result = ledger.createNode(parsed.data);
 
     return c.json(
-      { node, state: buildState(listNodes(db), listTransfers(db)) },
-      201,
+      { node: result.node, state: result.state },
+      result.created ? 201 : 200,
     );
   });
 

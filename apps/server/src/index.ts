@@ -5,6 +5,8 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.js";
 import { createAuthService } from "./auth/service.js";
 import { loadConfig } from "./config.js";
+import { createLedgerRepository } from "./ledger/repository.js";
+import { createLedgerService } from "./ledger/service.js";
 import { openDatabase } from "./db.js";
 
 // Local convenience: load <repo>/.env if it exists. Deployments set env vars directly.
@@ -19,7 +21,11 @@ const db = openDatabase();
 
 // Build the long-lived pieces once, then hand them to the HTTP layer.
 const auth = createAuthService(config);
-const app = createApp({ db, auth, cookies: config.cookies });
+const ledger = createLedgerService({
+  db,
+  repository: createLedgerRepository(db),
+});
+const app = createApp({ db, auth, ledger, cookies: config.cookies });
 
 // The built frontend. Development uses Vite on 5173 instead.
 const webDist = process.env.WEB_DIST ?? resolve(import.meta.dirname, "../../web/dist");

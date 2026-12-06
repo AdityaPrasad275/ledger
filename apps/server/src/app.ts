@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
 import type { AuthService } from "./auth/service.js";
+import type { LedgerService } from "./ledger/service.js";
 import type { SessionCookieOptions } from "./http/cookies.js";
 import type { AppEnv } from "./http/middleware/require-auth.js";
 import { errorHandler } from "./http/error-handler.js";
@@ -13,10 +14,11 @@ import { transferRoutes } from "./routes/transfers.js";
 export type AppDependencies = {
   db: DatabaseSync;
   auth: AuthService;
+  ledger: LedgerService;
   cookies: SessionCookieOptions;
 };
 
-export function createApp({ db, auth, cookies }: AppDependencies): Hono<AppEnv> {
+export function createApp({ db, auth, ledger, cookies }: AppDependencies): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.use("*", sameOrigin);
@@ -31,9 +33,9 @@ export function createApp({ db, auth, cookies }: AppDependencies): Hono<AppEnv> 
   });
 
   app.route("/api/auth", authRoutes(auth, cookies));
-  app.route("/api/state", stateRoutes(db, auth));
-  app.route("/api/nodes", nodeRoutes(db, auth));
-  app.route("/api/transfers", transferRoutes(db, auth));
+  app.route("/api/state", stateRoutes(ledger, auth));
+  app.route("/api/nodes", nodeRoutes(ledger, auth));
+  app.route("/api/transfers", transferRoutes(ledger, auth));
 
   app.onError(errorHandler);
 

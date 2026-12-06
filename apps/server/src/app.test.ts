@@ -4,6 +4,8 @@ import { hashPassword } from "./auth/password.js";
 import { createAuthService } from "./auth/service.js";
 import type { AppConfig } from "./config.js";
 import { openDatabase } from "./db.js";
+import { createLedgerRepository } from "./ledger/repository.js";
+import { createLedgerService } from "./ledger/service.js";
 
 const config: AppConfig = {
   env: "test",
@@ -18,6 +20,7 @@ function makeApp() {
   return createApp({
     db,
     auth: createAuthService(config),
+    ledger: createLedgerService({ db, repository: createLedgerRepository(db) }),
     cookies: config.cookies,
   });
 }

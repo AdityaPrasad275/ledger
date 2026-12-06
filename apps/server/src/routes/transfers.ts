@@ -1,20 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { DatabaseSync } from "node:sqlite";
-import { isInSubtree, validateTransfer, type NodeKind } from "@ledger/core";
 import type { AuthService } from "../auth/service.js";
-import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
 import { isCalendarDate } from "../dates.js";
-import { NotFoundError, ValidationError } from "../errors.js";
-import {
-  buildState,
-  getNode,
-  getTransfer,
-  listNodes,
-  listTransfers,
-  toTransfer,
-  type TransferRow,
-} from "../store.js";
+import { ValidationError } from "../errors.js";
+import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
+import type { LedgerService } from "../ledger/service.js";
 
 const idSchema = z
   .string()
@@ -42,33 +32,7 @@ const registerQuerySchema = z.object({
   to: dateSchema.optional(),
 });
 
-interface RegisterRow extends TransferRow {
-  from_name: string;
-  from_path: string;
-  from_kind: NodeKind;
-  to_name: string;
-  to_path: string;
-  to_kind: NodeKind;
-}
-
-const REGISTER_SELECT = `
-  SELECT t.id, t.from_id, t.to_id, t.amount_paise, t.date, t.note, t.created_at, t.updated_at,
-         f.name AS from_name, f.path AS from_path, f.kind AS from_kind,
-         d.name AS to_name, d.path AS to_path, d.kind AS to_kind
-  FROM transfers t
-  JOIN nodes f ON f.id = t.from_id
-  JOIN nodes d ON d.id = t.to_id
-`;
-
-function toRegisterTransfer(row: RegisterRow) {
-  return {
-    ...toTransfer(row),
-    from: { id: row.from_id, name: row.from_name, path: row.from_path, kind: row.from_kind },
-    to: { id: row.to_id, name: row.to_name, path: row.to_path, kind: row.to_kind },
-  };
-}
-
-export function transferRoutes(db: DatabaseSync, auth: AuthService): Hono<AppEnv> {
+export function transferRoutes(ledger: LedgerService, auth: AuthService): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   app.use("*", requireAuth(auth));
 
@@ -82,46 +46,7 @@ export function transferRoutes(db: DatabaseSync, auth: AuthService): Hono<AppEnv
       );
     }
 
-    const { limit, accountId, categoryPath, from, to } = parsed.data;
-    const clauses: string[] = [];
-    const params: Array<string | number> = [];
-
-    if (accountId) {
-      clauses.push("(t.from_id = ? OR t.to_id = ?)");
-      params.push(accountId, accountId);
-    }
-
-    if (categoryPath) {
-      const ids = listNodes(db, true)
-        .filter((node) => isInSubtree(node.path, categoryPath))
-        .map((node) => node.id);
-
-      if (ids.length === 0) {
-        return c.json({ transfers: [] });
-      }
-
-      const placeholders = ids.map(() => "?").join(", ");
-      clauses.push(`(t.from_id IN (${placeholders}) OR t.to_id IN (${placeholders}))`);
-      params.push(...ids, ...ids);
-    }
-
-    if (from) {
-      clauses.push("t.date >= ?");
-      params.push(from);
-    }
-    if (to) {
-      clauses.push("t.date <= ?");
-      params.push(to);
-    }
-
-    const where = clauses.length > 0 ? ` WHERE ${clauses.join(" AND ")}` : "";
-    const rows = db
-      .prepare(
-        `${REGISTER_SELECT}${where} ORDER BY t.date DESC, t.created_at DESC, t.id DESC LIMIT ?`,
-      )
-      .all(...params, limit) as unknown as RegisterRow[];
-
-    return c.json({ transfers: rows.map(toRegisterTransfer) });
+    return c.json({ transfers: ledger.listRegister(parsed.data) });
   });
 
   app.post("/", async (c) => {
@@ -135,43 +60,11 @@ export function transferRoutes(db: DatabaseSync, auth: AuthService): Hono<AppEnv
       );
     }
 
-    const input = parsed.data;
-    if (input.id) {
-      const existing = getTransfer(db, input.id);
-      if (existing) {
-        return c.json({ transfer: existing, state: buildState(listNodes(db), listTransfers(db)) }, 200);
-      }
-    }
-
-    const from = getNode(db, input.fromId);
-    const to = getNode(db, input.toId);
-
-    if (!from) {
-      throw new NotFoundError("Source node not found.");
-    }
-    if (!to) {
-      throw new NotFoundError("Destination node not found.");
-    }
-
-    const validation = validateTransfer(from, to, input.amountPaise);
-    if (!validation.ok) {
-      throw new ValidationError(validation.message, validation.code);
-    }
-
-    const id = input.id ?? crypto.randomUUID();
-    const note = input.note?.trim() ? input.note.trim() : null;
-    const now = new Date().toISOString();
-
-    db.prepare(
-      `INSERT INTO transfers (id, from_id, to_id, amount_paise, date, note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(id, from.id, to.id, input.amountPaise, input.date, note, now, now);
-
-    const transfer = getTransfer(db, id)!;
+    const result = ledger.createTransfer(parsed.data);
 
     return c.json(
-      { transfer, state: buildState(listNodes(db), listTransfers(db)) },
-      201,
+      { transfer: result.transfer, state: result.state },
+      result.created ? 201 : 200,
     );
   });
 
