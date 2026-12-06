@@ -11,7 +11,7 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 - **Checkpoint branch:** `checkpoint`, cut from `main`. Holds this doc only, so this exact state is easy to return to.
 - **Tests:** 75 passing (23 core, 52 server). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`, the last green `main`; this branch is not merged yet.
 - **Production smoke check:** `/api/health` returns `{ ok: true, db: true }`.
-- **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell, still flat; layering is documented in [apps/web/README.md](./apps/web/README.md).
+- **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell; layering is documented in [apps/web/README.md](./apps/web/README.md).
 
 ## Stack, as built
 
@@ -78,9 +78,13 @@ apps/web/src/
   state/
     LedgerProvider.tsx  the one server-state snapshot, loading and error flags
     useLedger.ts        the context shape and its hook
-  *Screen.tsx         one per tab: reads the snapshot, lays out, passes callbacks
-  *Form.tsx           draft state, validation, one POST, reports the new state
-  Register.tsx        register list rendering (pure)
+  screens/
+    LoginScreen.tsx   the signed-out screen
+    NetScreen.tsx     one per tab: reads the snapshot, lays out, passes callbacks
+    accounts/         screen + form
+    categories/       screen + form
+    record/           screen + form
+    register/         screen + list
   styles.css          tokens, base, primitives, shell
 ```
 
@@ -99,11 +103,11 @@ Rules worth keeping:
 - `state/LedgerProvider.tsx` is the only owner of server state. Screens get one mutation entry, `applyWrite`: it replaces the snapshot with what the server returned and decides whether the register is now stale. No screen knows how to refetch.
 - Screens orchestrate: read the snapshot, choose layout, wire callbacks. No `fetch`, no formatting rules.
 - Forms own their draft and their client-side validation, then report through `onSaved`. The server is still the source of truth.
-- Display components are pure. `Register` and `TabBar` take props and return markup.
+- Display components are pure. `RegisterList` and `TabBar` take props and return markup.
 - The web never recomputes ledger math. Balances and totals arrive from the API; `@ledger/core` owns the money primitives.
 - Tabs are routes without a router. The server's SPA fallback makes refresh, deep links, and Back work.
 
-The flat folder is the one thing here that does not scale. At 20 files the filename suffix carries the architecture; two more screens will not fit. The target is item 1 under **Next**.
+Adding a screen means one folder here and one line in `app/routes.ts`. That is the whole cost.
 
 ## What works
 
@@ -216,7 +220,7 @@ adb reverse tcp:5173 tcp:5173
    ```
    Comes with it: add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
 
-   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` → `styles/` → tests.
+   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` (done) → `styles/` → tests.
 2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
 4. **Date-ranged category totals** — `from`/`to` on category totals.

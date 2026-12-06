@@ -10,7 +10,8 @@ URL  →  routes.ts  →  Shell  →  screen  →  ledger snapshot  →  api/cli
 
 ## Folders
 
-Today the package is flat. The filename suffix carries the role.
+Folders are named after the product, not the technology. A screen is a file
+when it owns one thing, and a folder when it owns a screen plus its form.
 
 ```text
 src/
@@ -29,19 +30,14 @@ src/
   state/
     LedgerProvider.tsx  the one server-state snapshot, load and error flags
     useLedger.ts        the context shape and its hook
-  Login.tsx           the signed-out screen
-
-  NetScreen.tsx       one per tab. Read the snapshot, lay out the screen, pass
-  AccountsScreen.tsx    callbacks. No fetch, no formatting rules.
-  RecordScreen.tsx
-  CategoriesScreen.tsx
-  RegisterScreen.tsx
-
-  AccountForm.tsx     draft state, client validation, one POST, then onSaved
-  CategoryForm.tsx
-  TransferForm.tsx
-
-  Register.tsx        register list rendering: props in, markup out
+  screens/
+    LoginScreen.tsx   the signed-out screen
+    NetScreen.tsx     one per tab. Read the snapshot, lay out the screen, pass
+                      callbacks. No fetch, no formatting rules.
+    accounts/         AccountsScreen.tsx + AccountForm.tsx
+    categories/       CategoriesScreen.tsx + CategoryForm.tsx
+    record/           RecordScreen.tsx + TransferForm.tsx
+    register/         RegisterScreen.tsx + RegisterList.tsx
   styles.css          tokens, base, primitives, shell
 ```
 
@@ -58,7 +54,7 @@ src/
 - Screens orchestrate: read the snapshot, choose layout, wire callbacks.
 - Forms own their draft and their client-side validation, then report through
   `onSaved`. The server is still the source of truth for the rules.
-- Display components are pure. `Register` and `TabBar` take props and return
+- Display components are pure. `RegisterList` and `TabBar` take props and return
   markup.
 - The web never recomputes ledger math. Balances and totals arrive from the
   API; `@ledger/core` owns the money primitives, and `lib/money.ts` only formats.

@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { api } from "./api/client";
-import type { User } from "./api/contract";
+import { api } from "../api/client";
+import type { User } from "../api/contract";
 
-export function Login({
+export function LoginScreen({
   onSignedIn,
   notice,
 }: {

@@ -1,6 +1,6 @@
-import { formatDate } from "./lib/dates";
-import { formatMoney } from "./lib/money";
-import type { NodeRef, RegisterTransfer } from "./api/contract";
+import { formatDate } from "../../lib/dates";
+import { formatMoney } from "../../lib/money";
+import type { NodeRef, RegisterTransfer } from "../../api/contract";
 
 function label(node: NodeRef): string {
   if (node.path === "genesis") return "opening";
@@ -23,7 +23,7 @@ function tag(transfer: RegisterTransfer): string | null {
   return null;
 }
 
-export function Register({
+export function RegisterList({
   transfers,
   loading,
   error,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { User } from "../api/contract";
-import { Login } from "../Login";
+import { LoginScreen } from "../screens/LoginScreen";
 import { LedgerProvider } from "../state/LedgerProvider";
 import { Shell } from "./Shell";
 
@@ -50,7 +50,7 @@ export function App() {
   }
 
   if (!user) {
-    return <Login onSignedIn={handleSignedIn} notice={error} />;
+    return <LoginScreen onSignedIn={handleSignedIn} notice={error} />;
   }
 
   return (

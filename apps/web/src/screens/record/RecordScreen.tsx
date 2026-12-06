@@ -1,5 +1,5 @@
 import { TransferForm } from "./TransferForm";
-import { useLedger } from "./state/useLedger";
+import { useLedger } from "../../state/useLedger";
 
 export function RecordScreen() {
   const { state, applyWrite } = useLedger();

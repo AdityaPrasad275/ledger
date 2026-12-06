@@ -2,11 +2,11 @@ import { useState } from "react";
 import { api } from "../api/client";
 import type { User } from "../api/contract";
 import { useLedger } from "../state/useLedger";
-import { AccountsScreen } from "../AccountsScreen";
-import { CategoriesScreen } from "../CategoriesScreen";
-import { NetScreen } from "../NetScreen";
-import { RecordScreen } from "../RecordScreen";
-import { RegisterScreen } from "../RegisterScreen";
+import { AccountsScreen } from "../screens/accounts/AccountsScreen";
+import { CategoriesScreen } from "../screens/categories/CategoriesScreen";
+import { NetScreen } from "../screens/NetScreen";
+import { RecordScreen } from "../screens/record/RecordScreen";
+import { RegisterScreen } from "../screens/register/RegisterScreen";
 import { TabBar } from "./TabBar";
 import { useTabRoute } from "./routes";
 
