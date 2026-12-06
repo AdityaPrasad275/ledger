@@ -23,7 +23,7 @@ src/
     client.ts         fetch wrapper and ApiError
     contract.ts       wire types; mirrors the server's read model
   lib/
-    money.ts          rupee parsing, money formatting, slug preview
+    money.ts          rupee parsing and money formatting
     dates.ts          local calendar dates and date formatting
   Login.tsx           the signed-out screen
 
@@ -66,7 +66,6 @@ src/
 ## Known weak seams
 
 - The folder is flat, so the suffix carries the architecture.
-- `slugify` duplicates the server's path derivation in `ledger/service.ts`.
 - `styles.css` is one 843-line global sheet.
 - No tests. `pnpm -r test` skips this package because it has no `test` script.
 

@@ -1,6 +1,6 @@
+import { slugify } from "@ledger/core";
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "./api/client";
-import { slugify } from "./lib/money";
 import type { Category, LedgerState, NodeResponse } from "./api/contract";
 
 export function CategoryForm({
