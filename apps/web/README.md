@@ -38,7 +38,11 @@ src/
     categories/       CategoriesScreen.tsx + CategoryForm.tsx
     record/           RecordScreen.tsx + TransferForm.tsx
     register/         RegisterScreen.tsx + RegisterList.tsx
-  styles.css          tokens, base, primitives, shell
+  styles/
+    tokens.css        colors, fonts, shadows; light and dark
+    base.css          reset and document typography
+    components.css    rows, panels, fields, buttons, entries
+    screens.css       the shell and the five screens
 ```
 
 ## Rules
@@ -63,13 +67,11 @@ src/
 - No router, no data-fetching library, no CSS framework. Each is a deliberate
   skip at this size, not an oversight.
 
-## Known weak seams
+## Cascade
 
-- The folder is flat, so the suffix carries the architecture.
-- `styles.css` is one 843-line global sheet.
-- No tests. `pnpm -r test` skips this package because it has no `test` script.
-
-The plan to fix them is item 1 under **Next** in [CHECKPOINT.md](../../CHECKPOINT.md).
+`main.tsx` imports the four sheets in order: tokens, base, components, screens.
+That order is the dependency graph; do not reorder it. New rules go in the sheet
+for their role, not at the bottom of the last file.
 
 ## Commands
 

@@ -85,7 +85,11 @@ apps/web/src/
     categories/       screen + form
     record/           screen + form
     register/         screen + list
-  styles.css          tokens, base, primitives, shell
+  styles/
+    tokens.css        colors, fonts, shadows; light and dark
+    base.css          reset and document typography
+    components.css    rows, panels, fields, buttons, entries
+    screens.css       the shell and the five screens
 ```
 
 Render story:
@@ -220,7 +224,7 @@ adb reverse tcp:5173 tcp:5173
    ```
    Comes with it: add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
 
-   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` (done) → `styles/` → tests.
+   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` (done) → `styles/` (done) → tests.
 2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
 4. **Date-ranged category totals** — `from`/`to` on category totals.
