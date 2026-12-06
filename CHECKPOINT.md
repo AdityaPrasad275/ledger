@@ -71,7 +71,9 @@ apps/web/src/
   api/
     client.ts         fetch wrapper and ApiError
     contract.ts       wire types; mirrors the server read model
-  money.ts            rupee parsing, money and date formatting, slug preview
+  lib/
+    money.ts          rupee parsing, money formatting, slug preview
+    dates.ts          local calendar dates and date formatting
   *Screen.tsx         one per tab: reads the snapshot, lays out, passes callbacks
   *Form.tsx           draft state, validation, one POST, reports the new state
   Register.tsx        register list rendering (pure)
@@ -209,9 +211,9 @@ adb reverse tcp:5173 tcp:5173
      lib/       money.ts, dates.ts
      styles/    tokens.css, base.css, components.css, screens.css
    ```
-   Comes with it: move `slugify` into `@ledger/core` so the server and the form preview share one rule; add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
+   Comes with it: move `slugify` into `@ledger/core` so the server and the form preview share one rule; move the refresh-after-write policy out of the screens and into the state layer; add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
 
-   Progress, one commit per step: `api/` (done) → `lib/` split + `slugify` in core → `state/` + invalidation policy → `app/` → `screens/` → `styles/` → tests.
+   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core → `state/` + refresh policy → `app/` → `screens/` → `styles/` → tests.
 2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
 4. **Date-ranged category totals** — `from`/`to` on category totals.
@@ -225,7 +227,7 @@ adb reverse tcp:5173 tcp:5173
 - **Backups are not implemented.** The Fly volume is the only copy. This is the biggest real risk.
 - The web is **not a PWA yet**. No manifest or service worker. "Add to Home Screen" may create only a shortcut.
 - **`TECH.md` is stale on the web.** It lists Tailwind, TanStack Query, React Router, and `vite-plugin-pwa`. The build uses plain CSS, a context, the History API, and no service worker. `TECH.md` is the original plan; this file is what exists.
-- `slugify` exists twice, in `apps/web/src/money.ts` and `apps/server/src/ledger/service.ts`. Same logic, two copies. Moving it to `@ledger/core` is part of the frontend reorg.
+- `slugify` exists twice, in `apps/web/src/lib/money.ts` and `apps/server/src/ledger/service.ts`. Same logic, two copies. Moving it to `@ledger/core` is part of the frontend reorg.
 - All five tab panels stay mounted and are hidden with `hidden`, so every screen's effects run on load. Deliberate: a half-typed form survives a tab switch.
 - The web has no tests. `pnpm -r test` skips the package because it has no `test` script.
 - `node:sqlite` needs Node 24+. The Docker image is Node 26.

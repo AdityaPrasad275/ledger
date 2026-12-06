@@ -22,7 +22,9 @@ src/
   api/
     client.ts         fetch wrapper and ApiError
     contract.ts       wire types; mirrors the server's read model
-  money.ts            rupee parsing, money and date formatting, slug preview
+  lib/
+    money.ts          rupee parsing, money formatting, slug preview
+    dates.ts          local calendar dates and date formatting
   Login.tsx           the signed-out screen
 
   NetScreen.tsx       one per tab. Read the snapshot, lay out the screen, pass
@@ -55,7 +57,7 @@ src/
 - Display components are pure. `Register` and `TabBar` take props and return
   markup.
 - The web never recomputes ledger math. Balances and totals arrive from the
-  API; `@ledger/core` owns the money primitives, and `money.ts` only formats.
+  API; `@ledger/core` owns the money primitives, and `lib/money.ts` only formats.
 - Tabs are routes without a router. `tabs.ts` maps path ⇄ tab, and the server's
   SPA fallback makes refresh, deep links, and Back work.
 - No router, no data-fetching library, no CSS framework. Each is a deliberate

@@ -1,4 +1,4 @@
-import { formatMoney } from "./money";
+import { formatMoney } from "./lib/money";
 import { useLedger } from "./LedgerContext";
 
 export function NetScreen({ onAddAccount }: { onAddAccount: () => void }) {

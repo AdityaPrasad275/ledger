@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AccountForm } from "./AccountForm";
 import { useLedger } from "./LedgerContext";
-import { formatMoney } from "./money";
+import { formatMoney } from "./lib/money";
 
 export function AccountsScreen() {
   const { state, applyState, refreshRegister } = useLedger();

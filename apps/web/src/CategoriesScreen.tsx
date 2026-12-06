@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CategoryForm } from "./CategoryForm";
 import { useLedger } from "./LedgerContext";
-import { formatMoney } from "./money";
+import { formatMoney } from "./lib/money";
 
 export function CategoriesScreen() {
   const { state, applyState } = useLedger();

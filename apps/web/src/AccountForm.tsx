@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api/client";
-import { localToday, parseRupeesToPaise } from "./money";
+import { localToday } from "./lib/dates";
+import { parseRupeesToPaise } from "./lib/money";
 import type { LedgerState, NodeResponse } from "./api/contract";
 
 export function AccountForm({
