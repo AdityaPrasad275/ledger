@@ -27,7 +27,9 @@ primary_region = 'sin'
     soft_limit = 20
     hard_limit = 40
 
-# Restart a wedged machine, and make a broken deploy fail its health check.
+# Mark a broken or unresponsive build unhealthy: Fly stops routing to it, and a
+# deploy that never passes the check fails. Fly does not auto-restart on a
+# failing check; a crashed process is restarted separately.
 [[http_service.checks]]
   grace_period = '10s'
   interval = '30s'
