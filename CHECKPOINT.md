@@ -11,7 +11,7 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 - **Checkpoint branch:** `checkpoint`, cut from `main`. Holds this doc only, so this exact state is easy to return to.
 - **Tests:** 70 passing (18 core, 52 server). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`.
 - **Production smoke check:** `/api/health` returns `{ ok: true, db: true }`.
-- **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell.
+- **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell, still flat; layering is documented in [apps/web/README.md](./apps/web/README.md).
 
 ## Stack, as built
 
@@ -56,6 +56,48 @@ Rules worth keeping:
 - Read models own the `/api/state` and register response shapes.
 - Config is the only place that reads environment variables.
 - Expected failures are typed errors; `http/error-handler.ts` is the only place that knows status codes and JSON error shape.
+
+## Frontend layout
+
+The web is a five-tab shell over one server snapshot. No router dependency, no data-fetching library, no state library, no CSS framework. The whole data layer is about 100 lines in `LedgerContext.tsx`. Details: [apps/web/README.md](./apps/web/README.md).
+
+```text
+apps/web/src/
+  main.tsx            React root and the global stylesheet
+  App.tsx             session gate: loading | Login | signed-in app
+  Ledger.tsx          shell: provider, top bar, tab panels, tab bar
+  LedgerContext.tsx   the one server-state snapshot, loading and error flags
+  api.ts              fetch wrapper and ApiError
+  types.ts            wire types; mirrors the server read model
+  tabs.ts             tab ids, paths, History API routing
+  money.ts            rupee parsing, money and date formatting, slug preview
+  *Screen.tsx         one per tab: reads the snapshot, lays out, passes callbacks
+  *Form.tsx           draft state, validation, one POST, reports the new state
+  Register.tsx        register list rendering (pure)
+  TabBar.tsx          navigation and sign out (pure)
+  styles.css          tokens, base, primitives, shell
+```
+
+Render story:
+
+```text
+URL → tabs.ts → Ledger shell → matching screen → LedgerContext snapshot → api.ts → JSON
+                                      ↓
+                            form POST → server returns state → snapshot replaced
+```
+
+Rules worth keeping:
+
+- One transport: every request goes through `api()`. No component calls `fetch`.
+- `types.ts` is a wire contract that mirrors the server's read model. It is not a UI model.
+- `LedgerContext` is the only owner of server state. A write replaces the snapshot with the state the server returns; a register-changing write refreshes the register once, in the background.
+- Screens orchestrate: read the snapshot, choose layout, wire callbacks. No `fetch`, no formatting rules.
+- Forms own their draft and their client-side validation, then report through `onSaved`. The server is still the source of truth.
+- Display components are pure. `Register` and `TabBar` take props and return markup.
+- The web never recomputes ledger math. Balances and totals arrive from the API; `@ledger/core` owns the money primitives.
+- Tabs are routes without a router. The server's SPA fallback makes refresh, deep links, and Back work.
+
+The flat folder is the one thing here that does not scale. At 20 files the filename suffix carries the architecture; two more screens will not fit. The target is item 1 under **Next**.
 
 ## What works
 
@@ -154,18 +196,35 @@ adb reverse tcp:5173 tcp:5173
 
 ## Next
 
-1. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
-2. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
-3. **Date-ranged category totals** — `from`/`to` on category totals.
-4. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
-5. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
-6. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
-7. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes.
+1. **Organise the frontend** — the pending refactor, same principle as the backend: one owner per decision, folders named after the product. Target:
+   ```text
+   src/
+     main.tsx
+     app/       App.tsx (session gate), Shell.tsx, TabBar.tsx, routes.ts
+     api/       client.ts, contract.ts
+     state/     LedgerProvider.tsx, useLedger.ts
+     screens/   NetScreen.tsx, LoginScreen.tsx,
+                accounts/, categories/, record/, register/   (screen + its form)
+     lib/       money.ts, dates.ts
+     styles/    tokens.css, base.css, components.css, screens.css
+   ```
+   Comes with it: move `slugify` into `@ledger/core` so the server and the form preview share one rule; add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
+2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
+3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
+4. **Date-ranged category totals** — `from`/`to` on category totals.
+5. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
+6. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
+7. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
+8. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes.
 
 ## Gotchas
 
 - **Backups are not implemented.** The Fly volume is the only copy. This is the biggest real risk.
 - The web is **not a PWA yet**. No manifest or service worker. "Add to Home Screen" may create only a shortcut.
+- **`TECH.md` is stale on the web.** It lists Tailwind, TanStack Query, React Router, and `vite-plugin-pwa`. The build uses plain CSS, a context, the History API, and no service worker. `TECH.md` is the original plan; this file is what exists.
+- `slugify` exists twice, in `apps/web/src/money.ts` and `apps/server/src/ledger/service.ts`. Same logic, two copies. Moving it to `@ledger/core` is part of the frontend reorg.
+- All five tab panels stay mounted and are hidden with `hidden`, so every screen's effects run on load. Deliberate: a half-typed form survives a tab switch.
+- The web has no tests. `pnpm -r test` skips the package because it has no `test` script.
 - `node:sqlite` needs Node 24+. The Docker image is Node 26.
 - `node:sqlite` `all()` returns null-prototype objects; the repository casts them.
 - Register ordering is `date DESC, created_at DESC, id DESC`. When two rows share a date and `created_at` millisecond, the id decides. Specs should not assume where opening rows land among same-date transfers.
@@ -179,4 +238,4 @@ adb reverse tcp:5173 tcp:5173
 
 ## Suggested first message next session
 
-> Read CHECKPOINT.md, SPEC.md, and TECH.md. Continue with observations and delta: `POST /api/observations`, the derived delta, and the book-vs-world UI. Start from `main`; the `checkpoint` branch is only this handoff doc.
+> Read CHECKPOINT.md, SPEC.md, and TECH.md. Do item 1 under **Next**: organise the frontend into `app/`, `api/`, `state/`, `screens/`, `lib/`, and `styles/`, in small commits, with `pnpm typecheck` and `pnpm build` after each. Behavior must not change. Then continue with observations and delta.
