@@ -252,8 +252,14 @@ describe("ledger service: register", () => {
       date: "2026-12-05",
     });
 
+    // The opening rows share 2026-12-01 with food-early. When created_at ties,
+    // the id is the tie-breaker, so assert the order of the real transfers
+    // rather than assuming where the opening rows land.
     const all = ledger.listRegister({ limit: 50 }).map((entry) => entry.id);
-    expect(all.slice(0, 3)).toEqual(["food-late", "to-cash", "food-early"]);
+    const transfers = all.filter((id) =>
+      ["food-late", "to-cash", "food-early"].includes(id),
+    );
+    expect(transfers).toEqual(["food-late", "to-cash", "food-early"]);
 
     const byCategory = ledger.listRegister({ limit: 50, categoryPath: "food" });
     expect(byCategory.map((entry) => entry.id)).toEqual(["food-late", "food-early"]);
