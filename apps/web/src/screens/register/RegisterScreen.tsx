@@ -1,5 +1,5 @@
-import { Register } from "./Register";
-import { useLedger } from "./LedgerContext";
+import { RegisterList } from "./RegisterList";
+import { useLedger } from "../../state/useLedger";
 
 export function RegisterScreen() {
   const { transfers, registerLoading, registerError } = useLedger();
@@ -11,7 +11,7 @@ export function RegisterScreen() {
         {transfers && <span className="hint">{transfers.length} entries</span>}
       </header>
 
-      <Register transfers={transfers} loading={registerLoading} error={registerError} />
+      <RegisterList transfers={transfers} loading={registerLoading} error={registerError} />
     </>
   );
 }

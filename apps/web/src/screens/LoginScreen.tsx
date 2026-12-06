@@ -1,18 +1,27 @@
 import { useState, type FormEvent } from "react";
-import { api } from "./api";
-import type { User } from "./types";
+import { api } from "../api/client";
+import type { User } from "../api/contract";
+import { messageOf } from "../lib/errors";
 
-export function Login({
+type Draft = {
+  username: string;
+  password: string;
+};
+
+export function LoginScreen({
   onSignedIn,
   notice,
 }: {
   onSignedIn: (user: User) => void;
   notice?: string | null;
 }) {
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("");
+  const [draft, setDraft] = useState<Draft>({ username: "admin", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  function patch(next: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...next }));
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -22,11 +31,11 @@ export function Login({
     try {
       const user = await api<User>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(draft),
       });
       onSignedIn(user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.");
+      setError(messageOf(err, "Could not sign in."));
     } finally {
       setBusy(false);
     }
@@ -41,8 +50,8 @@ export function Login({
         <label className="field">
           <span className="label">username</span>
           <input
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
+            value={draft.username}
+            onChange={(event) => patch({ username: event.target.value })}
             autoComplete="username"
           />
         </label>
@@ -51,8 +60,8 @@ export function Login({
           <span className="label">password</span>
           <input
             type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            value={draft.password}
+            onChange={(event) => patch({ password: event.target.value })}
             autoComplete="current-password"
             autoFocus
           />

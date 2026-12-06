@@ -1,38 +1,136 @@
-# Checkpoint — 5 Dec 2026
+# Checkpoint — 6 Dec 2026
 
 This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.md](./TECH.md) for the plan. This file is where the build actually is.
 
 ## Status
 
-- **Live:** https://ap27-simply-ledger.fly.dev — still the pre-ledger build (`20f9d11`). Not redeployed.
+- **Live:** https://ap27-simply-ledger.fly.dev — deployed from `main` at `4dfcf97`; Fly Deploy succeeded on 6 Dec 2026.
 - **Repo:** https://github.com/AdityaPrasad275/ledger
 - **Fly app:** `ap27-simply-ledger`, region `sin` (Mumbai `bom` is retired), volume `data` mounted at `/data`.
-- **Branch:** `feat/first-ledger-slice` — the first ledger slice is built here. Unmerged, unpushed, and not deployed, by request.
-- **Main:** local `main` is at `f551f92` (this checkpoint); `origin/main` is at `20f9d11`.
-- **Tests:** 36 passing (18 core, 18 server). `pnpm build` passes.
-- **The branch records money.** Accounts, categories, transfers, register, balances, and category totals work end to end.
-- **The web is now tabbed.** Net, Accounts, Record, Categories, Register, sharing one snapshot; URL-backed tabs, bottom bar on phone, left rail on desktop.
+- **Main:** `4dfcf97` — merge of PR #2 (`refactor/backend`). In sync with `origin/main`.
+- **Checkpoint branch:** `checkpoint`, cut from `main`. Holds this doc only, so this exact state is easy to return to.
+- **Frontend branch:** `refactor/frontend`, ten commits on top of `main` plus the checkpoint doc merge. Reorganises the web into layers and consolidates the forms; behavior unchanged, 89 tests green. Not merged.
+- **Tests:** 89 passing (23 core, 52 server, 14 web). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`, the last green `main`; this branch is not merged yet.
+- **Production smoke check:** `/api/health` returns `{ ok: true, db: true }`.
+- **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell; layering is documented in [apps/web/README.md](./apps/web/README.md).
 
 ## Stack, as built
 
 - TypeScript everywhere. pnpm workspaces.
-- `packages/core` — pure ledger engine: `Paise`, `Node`, `Transfer`, `Observation`, `netForNode`, `displayBalance`, `formatPaise`.
-- `apps/server` — Node 24+, Hono, built-in `node:sqlite` (no native dep), WAL, migrations, seed.
-- `apps/web` — React 19 + Vite, plain CSS. No router, no TanStack Query, no Tailwind yet.
-- Auth — `scrypt` password hash, JWT HS256 (`jose`), httpOnly cookie `ledger_session`, 30 days, rate limit, origin check.
+- `packages/core` — pure ledger engine: `Paise`, `Node`, `Transfer`, `Observation`, `netForNode`, `displayBalance`, `formatPaise`, `validateTransfer`, `categoryTotal`.
+- `apps/server` — Node 24+, Hono, built-in `node:sqlite` (no native dep), WAL, migrations, seed. Layering is documented in [apps/server/README.md](./apps/server/README.md).
+- `apps/web` — React 19 + Vite, plain CSS. No router dependency, no TanStack Query, no Tailwind. Tabs use the History API.
+- Auth — `scrypt` password hash, JWT HS256 (`jose`), httpOnly cookie `ledger_session`, 30 days, login rate limit, same-origin check.
 - Deploy — one Docker image, Fly, GitHub Actions.
+
+## Backend layout
+
+The `refactor/backend` work is merged. The API contract, database schema, and web app did not change.
+
+```text
+apps/server/src/
+  index.ts          composition root: config, db, services, app, listen
+  app.ts            middleware + route mounting only
+  config.ts         environment parsing and resolved cookie policy
+  errors.ts         typed application errors
+  validation.ts     shared date validation
+  auth/             login service, password, session, rate limiter
+  ledger/           service, repository, read model
+  http/             types, cookies, error handler, middleware, routes
+  db/               connection, migrations, seed
+  test/             test helpers, excluded from the build
+```
+
+Request story:
+
+```text
+HTTP route → ledger/auth service → repository → SQLite
+                        ↓
+                   read model → JSON
+```
+
+Rules worth keeping:
+
+- Routes parse input, call one service, choose a status, and send a response. No SQL.
+- Services own rules, idempotency, and transaction boundaries.
+- Repositories own SQL.
+- Read models own the `/api/state` and register response shapes.
+- Config is the only place that reads environment variables.
+- Expected failures are typed errors; `http/error-handler.ts` is the only place that knows status codes and JSON error shape.
+
+## Frontend layout
+
+The web is a five-tab shell over one server snapshot. No router dependency, no data-fetching library, no state library, no CSS framework. The whole data layer is about 100 lines in `state/LedgerProvider.tsx`. Details: [apps/web/README.md](./apps/web/README.md).
+
+```text
+apps/web/src/
+  main.tsx            React root and the global stylesheet
+  app/
+    App.tsx           session gate: loading | LoginScreen | shell
+    Shell.tsx         signed-in chrome: top bar, tab panels, tab bar
+    TabBar.tsx        navigation and sign out (pure)
+    routes.ts         tab ids, paths, History API routing
+  api/
+    client.ts         fetch wrapper and ApiError
+    contract.ts       wire types; mirrors the server read model
+  lib/
+    money.ts          rupee parsing and money formatting
+    dates.ts          local calendar dates and date formatting
+  state/
+    LedgerProvider.tsx  the one server-state snapshot, loading and error flags
+    useLedger.ts        the context shape and its hook
+  screens/
+    LoginScreen.tsx   the signed-out screen
+    NetScreen.tsx     one per tab: reads the snapshot, lays out, passes callbacks
+    accounts/         screen + form
+    categories/       screen + form
+    record/           screen + form
+    register/         screen + list
+  styles/
+    tokens.css        colors, fonts, shadows; light and dark
+    base.css          reset and document typography
+    components.css    rows, panels, fields, buttons, entries
+    screens.css       the shell and the five screens
+```
+
+Render story:
+
+```text
+URL → routes.ts → Shell → matching screen → ledger snapshot → api/client.ts → JSON
+                                      ↓
+                            form POST → server returns state → snapshot replaced
+```
+
+Rules worth keeping:
+
+- One transport: every request goes through `api()` in `api/client.ts`. No component calls `fetch`.
+- `api/contract.ts` is a wire contract that mirrors the server's read model. It is not a UI model.
+- `state/LedgerProvider.tsx` is the only owner of server state. Screens get one mutation entry, `applyWrite`: it replaces the snapshot with what the server returned and decides whether the register is now stale. No screen knows how to refetch.
+- Screens orchestrate: read the snapshot, choose layout, wire callbacks. No `fetch`, no formatting rules.
+- Each form holds one `draft` object and patches it instead of one `useState` per field. The form validates before the POST; the server is still the source of truth.
+- Display components are pure. `RegisterList` and `TabBar` take props and return markup.
+- The web never recomputes ledger math. Balances and totals arrive from the API; `@ledger/core` owns the money primitives.
+- Tabs are routes without a router. The server's SPA fallback makes refresh, deep links, and Back work.
+
+Adding a screen means one folder here and one line in `app/routes.ts`. That is the whole cost.
 
 ## What works
 
 - `GET /api/health` — public.
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
-- `GET /api/state` — protected. Returns `{ accounts, categories }` with balances and totals.
-- `POST /api/nodes` — accounts and categories, with optional genesis opening balance.
+- `GET /api/state` — protected. Returns `{ accounts, categories }` with balances and all-time totals.
+- `POST /api/nodes` — accounts and categories, with optional `genesis` opening balance.
 - `POST /api/transfers` — validated, idempotent on a client id.
 - `GET /api/transfers` — register with `limit`, `accountId`, `categoryPath`, `from`, `to`.
-- Login screen and signed-in home with add-account, add-category, transfer form, register, balances, totals.
+- Login screen and a five-tab signed-in app: **Net, Accounts, Record, Categories, Register**.
+- Tabs share one in-memory snapshot. Switching tabs does not refetch; writes replace the snapshot from the server response.
+- Tabs are URL-backed (`/accounts`, `/record`, etc.), so refresh, deep links, and Back work.
+- Bottom tab bar on the phone; left rail on desktop.
+- Add account, add category, record transfer, register, net position, balances, and rolling category totals.
 - Deploy on push/merge to `main`. CI on PRs and `main`.
 - Docs-only pushes do not deploy. Manual deploy via Actions or `fly deploy`.
+
+Not yet: observations and deltas, editing/deleting transfers, date-ranged category totals, PWA install, backups, export/import.
 
 ## Data model
 
@@ -47,11 +145,13 @@ schema_migrations(version, applied_at)
 - `genesis` (equity, system) and `unexplained` (expense, system) are seeded and hidden from `/api/state`.
 - Display balance: asset/expense = in − out; liability/income = out − in; equity hidden.
 - Money is integer paise. Dates are `YYYY-MM-DD` local strings.
-- Category totals will roll up by `path` prefix. Not implemented yet.
+- Category totals roll up by `path` prefix and are all-time in this slice. Date-ranged totals will come with observations.
+- Category paths are derived from name + parent; `food/chai` is created by adding `chai` under `food`.
+- The `observations` table exists but is unused.
 
 ## API
 
-Error shape: `{ "error": { "code": "...", "message": "..." } }`.
+Error shape: `{ "error": { "code": "...", "message": "...", "details"?: ... } }`.
 
 | Method | Path | Auth |
 |---|---|---|
@@ -69,7 +169,7 @@ Error shape: `{ "error": { "code": "...", "message": "..." } }`.
 ```bash
 pnpm install
 pnpm dev                 # web :5173, api :8787, login admin/admin locally
-pnpm test
+pnpm test                # builds core, then runs all specs
 pnpm build && pnpm start
 
 # phone
@@ -81,6 +181,7 @@ adb reverse tcp:5173 tcp:5173
 - Production DB: `/data/ledger.db` on the Fly volume.
 - `.env` is loaded from the repo root if present. See `.env.example`.
 - `pnpm --filter @ledger/server auth:hash 'password'` generates an `ADMIN_PASSWORD_HASH`.
+- `NODE_ENV` must be `development`, `test`, or `production`. Unknown values fail at boot.
 
 ## Deploy
 
@@ -92,6 +193,7 @@ adb reverse tcp:5173 tcp:5173
 - Production requires Fly secrets `JWT_SECRET` (32+ chars) and `ADMIN_PASSWORD` or `ADMIN_PASSWORD_HASH`. They are set. Without them the server refuses to start.
 - GitHub repo secret `FLY_API_TOKEN` is set.
 - Docker layer order caches `pnpm install`; a source-only deploy mostly reruns `pnpm build`.
+- Latest known runs: CI `47613205926` success; Fly Deploy `47613205908` success, both on `4dfcf97`.
 
 ## Decisions locked
 
@@ -105,40 +207,35 @@ adb reverse tcp:5173 tcp:5173
 - Same-origin: the server serves the API and the built frontend. One deployable.
 - SQLite on a Fly volume, not Postgres.
 - No LLM/NLP. Explicit input.
-
-## Built on `feat/first-ledger-slice`
-
-The first ledger slice, from the previous checkpoint's acceptance list:
-
-- Core: `validateTransfer`, `categoryTotal`, and tests for a simple expense, a split card dinner, a refund, and a subtree rollup.
-- Server: `POST /api/nodes` with genesis opening balances, `POST /api/transfers`, `GET /api/transfers`, category totals in `/api/state`, temp-SQLite API tests.
-- Web: five-tab shell (Net, Accounts, Record, Categories, Register) with URL-backed tabs and a shared snapshot; add account, add category, record transfer, register, minimal net position, balances, rolling totals.
-
-Acceptance was smoke-tested against the built app: create `upi` (asset) with ₹5,000, create `food` then `food/chai` (expense), record `upi → food/chai` ₹10. `/api/state` shows UPI ₹4,990 and food/chai ₹10.
-
-Category paths are derived from the name and parent, so `food/chai` is created by adding `chai` under `food`. Node and category totals are all-time in this slice; date-ranged category totals come with observations.
+- Security: httpOnly `SameSite=Strict` session cookie, `Secure` in production; `Origin` check on mutations; login rate limit; prepared SQL; typed errors that do not leak internals.
 
 ## Next
 
-1. **Observations + delta** — `POST /api/observations`, delta derived, UI shows book vs world.
+1. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 2. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
-3. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
-4. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
-5. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
-6. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes.
+3. **Date-ranged category totals** — `from`/`to` on category totals.
+4. **Split dinner / receivables** — `owed/rahul` accounts, three transfers from the card.
+5. **PWA** — manifest, icons, service worker for the shell, install on the phone. No offline data.
+6. **Backups** — Litestream to Cloudflare R2; export endpoint; test a restore.
+7. **Polish** — loading/error states, empty states, category rename/reparent, remove stale nodes. Also: `formatMoney` renders `1,250.50` as `1,250.5`; a `minimumFractionDigits: 2` in `apps/web/src/lib/money.ts` fixes it, and the spec pins the current behavior.
 
 ## Gotchas
 
+- **Backups are not implemented.** The Fly volume is the only copy. This is the biggest real risk.
 - The web is **not a PWA yet**. No manifest or service worker. "Add to Home Screen" may create only a shortcut.
+- **`TECH.md` is stale on the web.** It lists Tailwind, TanStack Query, React Router, and `vite-plugin-pwa`. The build uses plain CSS, a context, the History API, and no service worker. `TECH.md` is the original plan; this file is what exists.
+- All five tab panels stay mounted and are hidden with `hidden`, so every screen's effects run on load. Deliberate: a half-typed form survives a tab switch.
 - `node:sqlite` needs Node 24+. The Docker image is Node 26.
-- `node:sqlite` `all()` returns null-prototype objects; the existing code casts them.
+- `node:sqlite` `all()` returns null-prototype objects; the repository casts them.
+- Register ordering is `date DESC, created_at DESC, id DESC`. When two rows share a date and `created_at` millisecond, the id decides. Specs should not assume where opening rows land among same-date transfers.
 - pnpm uses a local store (`.npmrc` → `.pnpm-store`) and `allowBuilds: esbuild: true` in `pnpm-workspace.yaml`.
 - Docker on this machine needs `DOCKER_CONFIG=$PWD/.docker-config` because `docker-credential-desktop` is missing. That directory is gitignored.
 - The local `pnpm dev` server can be stale after pulls. Restart it.
-- CI and deploy run in parallel on a main push. The deploy builds the image, so build errors fail the deploy, but a failing test does not block it. PR CI is the gate. If wanted, combine into one workflow with `needs: test`.
+- CI and deploy run in parallel on a main push. The deploy builds the image, so build errors fail the deploy, but a failing test does not block it. PR CI is the gate.
 - Fly regions: `bom` is retired, so the app is in `sin`.
 - Do not commit secrets. Fly secrets hold `JWT_SECRET` and the password source.
+- Test helper folder `apps/server/src/test` and `*.test.ts` files are excluded from the server build.
 
 ## Suggested first message next session
 
-> Read CHECKPOINT.md, SPEC.md, and TECH.md. Review `feat/first-ledger-slice`, then continue with observations and delta: `POST /api/observations`, derived delta, and the book-vs-world UI.
+> Read CHECKPOINT.md, SPEC.md, and TECH.md. Continue with observations and delta: `POST /api/observations`, the derived delta, and the book-vs-world UI. Start from `main` after merging `refactor/frontend`, which reorganises the web without changing behavior.

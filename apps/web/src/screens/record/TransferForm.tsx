@@ -1,9 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api } from "./api";
-import { formatMoney, localToday, parseRupeesToPaise } from "./money";
-import type { Account, Category, LedgerState, TransferResponse } from "./types";
+import { api } from "../../api/client";
+import type { Account, Category, LedgerState, TransferResponse } from "../../api/contract";
+import { localToday } from "../../lib/dates";
+import { messageOf } from "../../lib/errors";
+import { formatMoney, parseRupeesToPaise } from "../../lib/money";
 
 type Option = { id: string; name: string; path: string; kind: string };
+
+type Draft = {
+  fromId: string;
+  toId: string;
+  amount: string;
+  date: string;
+  note: string;
+};
 
 export function TransferForm({
   accounts,
@@ -14,11 +24,13 @@ export function TransferForm({
   categories: Category[];
   onSaved: (state: LedgerState) => void;
 }) {
-  const [fromId, setFromId] = useState("");
-  const [toId, setToId] = useState("");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(localToday());
-  const [note, setNote] = useState("");
+  const [draft, setDraft] = useState<Draft>({
+    fromId: "",
+    toId: "",
+    amount: "",
+    date: localToday(),
+    note: "",
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<string | null>(null);
@@ -26,14 +38,22 @@ export function TransferForm({
   const sources: Option[] = [...accounts, ...categories];
   const destinations: Option[] = [...accounts, ...categories];
 
+  function patch(next: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...next }));
+  }
+
   useEffect(() => {
-    setFromId((current) => current || accounts[0]?.id || "");
+    setDraft((current) =>
+      current.fromId ? current : { ...current, fromId: accounts[0]?.id ?? "" },
+    );
   }, [accounts]);
 
   useEffect(() => {
-    setToId((current) => {
-      if (current) return current;
-      return categories.find((category) => category.kind === "expense")?.id ?? accounts[1]?.id ?? "";
+    setDraft((current) => {
+      if (current.toId) return current;
+      const toId =
+        categories.find((category) => category.kind === "expense")?.id ?? accounts[1]?.id ?? "";
+      return { ...current, toId };
     });
   }, [accounts, categories]);
 
@@ -48,17 +68,17 @@ export function TransferForm({
     setError(null);
     setRecorded(null);
 
-    if (!fromId || !toId) {
+    if (!draft.fromId || !draft.toId) {
       setError("Choose both sides of the transfer.");
       return;
     }
-    if (fromId === toId) {
+    if (draft.fromId === draft.toId) {
       setError("The two sides must be different.");
       return;
     }
 
-    const from = sources.find((node) => node.id === fromId);
-    const to = destinations.find((node) => node.id === toId);
+    const from = sources.find((node) => node.id === draft.fromId);
+    const to = destinations.find((node) => node.id === draft.toId);
     const fromIsReal = from ? ["asset", "liability", "equity"].includes(from.kind) : false;
     const toIsReal = to ? ["asset", "liability", "equity"].includes(to.kind) : false;
     if (!fromIsReal && !toIsReal) {
@@ -66,32 +86,30 @@ export function TransferForm({
       return;
     }
 
-    const amountPaise = parseRupeesToPaise(amount);
+    const amountPaise = parseRupeesToPaise(draft.amount);
     if (amountPaise === null) {
       setError("Amount must be a positive rupee value, like 10 or 250.50.");
       return;
     }
 
+    const note = draft.note.trim();
     setBusy(true);
     try {
       const body = await api<TransferResponse>("/api/transfers", {
         method: "POST",
         body: JSON.stringify({
-          fromId,
-          toId,
+          fromId: draft.fromId,
+          toId: draft.toId,
           amountPaise,
-          date,
-          ...(note.trim() ? { note: note.trim() } : {}),
+          date: draft.date,
+          ...(note ? { note } : {}),
         }),
       });
       onSaved(body.state);
-      setAmount("");
-      setNote("");
-      setRecorded(
-        `Recorded ${formatMoney(amountPaise)} · ${from?.name ?? "?"} → ${to?.path ?? "?"}`,
-      );
+      patch({ amount: "", note: "" });
+      setRecorded(`Recorded ${formatMoney(amountPaise)} · ${from?.name ?? "?"} → ${to?.path ?? "?"}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not record the transfer.");
+      setError(messageOf(err, "Could not record the transfer."));
     } finally {
       setBusy(false);
     }
@@ -135,7 +153,10 @@ export function TransferForm({
       <div className="transfer-route">
         <label className="field">
           <span className="label">from</span>
-          <select value={fromId} onChange={(event) => setFromId(event.target.value)}>
+          <select
+            value={draft.fromId}
+            onChange={(event) => patch({ fromId: event.target.value })}
+          >
             {options(sources, "add an account first")}
           </select>
         </label>
@@ -146,7 +167,7 @@ export function TransferForm({
 
         <label className="field">
           <span className="label">to</span>
-          <select value={toId} onChange={(event) => setToId(event.target.value)}>
+          <select value={draft.toId} onChange={(event) => patch({ toId: event.target.value })}>
             {options(destinations, "add a category first")}
           </select>
         </label>
@@ -158,8 +179,8 @@ export function TransferForm({
           <div className="input-money">
             <span aria-hidden="true">₹</span>
             <input
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
+              value={draft.amount}
+              onChange={(event) => patch({ amount: event.target.value })}
               inputMode="decimal"
               placeholder="0"
               autoComplete="off"
@@ -169,15 +190,19 @@ export function TransferForm({
 
         <label className="field">
           <span className="label">date</span>
-          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <input
+            type="date"
+            value={draft.date}
+            onChange={(event) => patch({ date: event.target.value })}
+          />
         </label>
       </div>
 
       <label className="field">
         <span className="label">note — optional</span>
         <input
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
+          value={draft.note}
+          onChange={(event) => patch({ note: event.target.value })}
           placeholder="chai at the corner"
           maxLength={200}
         />

@@ -1,24 +1,20 @@
 import { useState } from "react";
-import { api } from "./api";
-import { LedgerProvider, useLedger } from "./LedgerContext";
-import { AccountsScreen } from "./AccountsScreen";
-import { CategoriesScreen } from "./CategoriesScreen";
-import { NetScreen } from "./NetScreen";
-import { RecordScreen } from "./RecordScreen";
-import { RegisterScreen } from "./RegisterScreen";
+import { api } from "../api/client";
+import type { User } from "../api/contract";
+import { useLedger } from "../state/useLedger";
+import { AccountsScreen } from "../screens/accounts/AccountsScreen";
+import { CategoriesScreen } from "../screens/categories/CategoriesScreen";
+import { NetScreen } from "../screens/NetScreen";
+import { RecordScreen } from "../screens/record/RecordScreen";
+import { RegisterScreen } from "../screens/register/RegisterScreen";
 import { TabBar } from "./TabBar";
-import { useTabRoute } from "./tabs";
-import type { User } from "./types";
+import { useTabRoute } from "./routes";
 
-export function Ledger({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
-  return (
-    <LedgerProvider>
-      <LedgerShell user={user} onSignedOut={onSignedOut} />
-    </LedgerProvider>
-  );
-}
-
-function LedgerShell({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
+/**
+ * The signed-in chrome: top bar, the five tab panels, and the tab bar. All
+ * panels stay mounted; `hidden` only hides them. Screens own their content.
+ */
+export function Shell({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
   const { tab, navigate } = useTabRoute();
   const { stateError } = useLedger();
   const [signingOut, setSigningOut] = useState(false);
@@ -64,7 +60,6 @@ function LedgerShell({ user, onSignedOut }: { user: User; onSignedOut: () => voi
         <section className="tab-panel" hidden={tab !== "register"}>
           <RegisterScreen />
         </section>
-
       </main>
 
       <TabBar tab={tab} username={user.username} onNavigate={navigate} onSignOut={signOut} />

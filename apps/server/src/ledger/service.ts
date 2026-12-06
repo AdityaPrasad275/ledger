@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
   isInSubtree,
+  slugify,
   validateTransfer,
   type Node,
   type Transfer,
@@ -53,17 +54,6 @@ export interface LedgerService {
     created: boolean;
   };
   listRegister(filters: RegisterFilters): RegisterEntry[];
-}
-
-function slugify(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
 }
 
 export function createLedgerService({

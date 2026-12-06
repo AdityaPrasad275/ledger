@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { TABS, type TabId } from "./tabs";
+import { TABS, type TabId } from "./routes";
 
 const ICONS: Record<TabId, ReactNode> = {
   net: (

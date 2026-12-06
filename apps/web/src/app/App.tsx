@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
-import { api, ApiError } from "./api";
-import { Ledger } from "./Ledger";
-import { Login } from "./Login";
-import type { User } from "./types";
+import { api, ApiError } from "../api/client";
+import type { User } from "../api/contract";
+import { messageOf } from "../lib/errors";
+import { LoginScreen } from "../screens/LoginScreen";
+import { LedgerProvider } from "../state/LedgerProvider";
+import { Shell } from "./Shell";
 
-export default function App() {
+/**
+ * Session gate. Everything above the shell is about who is signed in; the
+ * ledger snapshot only exists once there is a session.
+ */
+export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +24,7 @@ export default function App() {
         if (!cancelled) setUser(me);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) return;
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not reach the API.");
+        if (!cancelled) setError(messageOf(err, "Could not reach the API."));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -45,15 +51,12 @@ export default function App() {
   }
 
   if (!user) {
-    return <Login onSignedIn={handleSignedIn} notice={error} />;
+    return <LoginScreen onSignedIn={handleSignedIn} notice={error} />;
   }
 
   return (
-    <Ledger
-      user={user}
-      onSignedOut={() => {
-        setUser(null);
-      }}
-    />
+    <LedgerProvider>
+      <Shell user={user} onSignedOut={() => setUser(null)} />
+    </LedgerProvider>
   );
 }

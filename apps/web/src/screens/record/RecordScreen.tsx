@@ -1,8 +1,8 @@
 import { TransferForm } from "./TransferForm";
-import { useLedger } from "./LedgerContext";
+import { useLedger } from "../../state/useLedger";
 
 export function RecordScreen() {
-  const { state, applyState, refreshRegister } = useLedger();
+  const { state, applyWrite } = useLedger();
 
   return (
     <>
@@ -14,10 +14,7 @@ export function RecordScreen() {
       <TransferForm
         accounts={state?.accounts ?? []}
         categories={state?.categories ?? []}
-        onSaved={(next) => {
-          applyState(next);
-          void refreshRegister();
-        }}
+        onSaved={(next) => applyWrite(next, { registerChanged: true })}
       />
 
       <p className="screen-note">

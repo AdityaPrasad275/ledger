@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { AccountForm } from "./AccountForm";
-import { useLedger } from "./LedgerContext";
-import { formatMoney } from "./money";
+import { useLedger } from "../../state/useLedger";
+import { formatMoney } from "../../lib/money";
 
 export function AccountsScreen() {
-  const { state, applyState, refreshRegister } = useLedger();
+  const { state, applyWrite } = useLedger();
   const [adding, setAdding] = useState(false);
 
   return (
@@ -22,10 +22,7 @@ export function AccountsScreen() {
 
       {adding && (
         <AccountForm
-          onSaved={(next, registerChanged) => {
-            applyState(next);
-            if (registerChanged) void refreshRegister();
-          }}
+          onSaved={(next, registerChanged) => applyWrite(next, { registerChanged })}
           onClose={() => setAdding(false)}
         />
       )}

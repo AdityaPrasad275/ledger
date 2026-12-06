@@ -1,5 +1,5 @@
-import { formatMoney } from "./money";
-import { useLedger } from "./LedgerContext";
+import { formatMoney } from "../lib/money";
+import { useLedger } from "../state/useLedger";
 
 export function NetScreen({ onAddAccount }: { onAddAccount: () => void }) {
   const { state, stateLoading } = useLedger();
