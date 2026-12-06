@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthService } from "../../auth/service.js";
 import { ValidationError } from "../../errors.js";
+import { clientIp } from "../client-ip.js";
 import {
   clearSessionCookie,
   setSessionCookie,
@@ -29,7 +30,7 @@ export function authRoutes(auth: AuthService, cookies: SessionCookieOptions): Ho
   });
 
   app.post("/login", async (c) => {
-    const ip = clientIp(c);
+    const ip = clientIp(c.req.raw.headers);
     const body = await c.req.json().catch(() => null);
     const parsed = loginSchema.safeParse(body);
 
@@ -44,7 +45,7 @@ export function authRoutes(auth: AuthService, cookies: SessionCookieOptions): Ho
   });
 
   app.post("/register", async (c) => {
-    const ip = clientIp(c);
+    const ip = clientIp(c.req.raw.headers);
     const body = await c.req.json().catch(() => null);
     const parsed = registerSchema.safeParse(body);
 
@@ -70,8 +71,4 @@ export function authRoutes(auth: AuthService, cookies: SessionCookieOptions): Ho
   });
 
   return app;
-}
-
-function clientIp(c: { req: { header(name: string): string | undefined } }): string {
-  return c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 }

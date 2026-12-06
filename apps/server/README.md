@@ -34,6 +34,7 @@ src/
   http/
     types.ts               Hono request context contract
     cookies.ts             session cookie flags
+    client-ip.ts           real client address for rate limits
     error-handler.ts       AppError → status + JSON
     middleware/            same-origin check, auth guard
     routes/                thin controllers

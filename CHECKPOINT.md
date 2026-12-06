@@ -9,9 +9,14 @@ an account and its own `genesis`/`unexplained` nodes, and every node and transfe
 carries a `user_id`. The repository scopes every read and write to the signed-in
 user, so another user's id behaves like a missing row. The owner login is still
 bootstrapped from `ADMIN_*` and adopts all pre-existing rows on first boot;
-optional `SIGNUP_CODE` gates registration. 148 tests pass (35 core, 87 server,
+optional `SIGNUP_CODE` gates registration. 155 tests pass (35 core, 94 server,
 26 web). Migration 3 rebuilds `nodes` for `UNIQUE(user_id, path)`, so two people
 can both have a `food` category.
+
+Follow-up hardening: app rate limits now key on `Fly-Client-IP` — the first
+`X-Forwarded-For` entry is client-controlled, so a fake value per attempt used
+to reset the limit. The API rejects bodies over 32 KB, and `fly.toml` caps
+in-flight requests plus runs a `/api/health` check.
 
 ## Previous slice — four operations (6 Dec)
 
@@ -228,7 +233,7 @@ adb reverse tcp:5173 tcp:5173
 - Same-origin: the server serves the API and the built frontend. One deployable.
 - SQLite on a Fly volume, not Postgres.
 - No LLM/NLP. Explicit input.
-- Security: httpOnly `SameSite=Strict` session cookie, `Secure` in production; `Origin` check on mutations; login rate limit; prepared SQL; typed errors that do not leak internals.
+- Security: httpOnly `SameSite=Strict` session cookie, `Secure` in production; `Origin` check on mutations; login and sign-up rate limits keyed on `Fly-Client-IP`; 32 KB API body cap; prepared SQL; typed errors that do not leak internals; Fly concurrency cap and `/api/health` health checks.
 
 ## Input mechanics — built
 
