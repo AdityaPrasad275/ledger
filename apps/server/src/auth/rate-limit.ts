@@ -8,8 +8,8 @@ const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
 /**
- * In-memory only. That is enough for one machine and one user. The clock is
- * injectable so tests do not have to wait fifteen minutes.
+ * In-memory only. That is enough for one machine, which is the deployment
+ * shape. The clock is injectable so tests do not have to wait fifteen minutes.
  */
 export function createLoginRateLimiter(
   options: { windowMs?: number; maxAttempts?: number; now?: () => number } = {},

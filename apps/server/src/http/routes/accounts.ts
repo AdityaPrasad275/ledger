@@ -41,7 +41,7 @@ export function accountRoutes(ledger: LedgerService, auth: AuthService): Hono<Ap
       );
     }
 
-    const result = ledger.setAccountBalance({
+    const result = ledger.forUser(c.get("userId")).setAccountBalance({
       ...parsed.data,
       accountId: c.req.param("id"),
     });

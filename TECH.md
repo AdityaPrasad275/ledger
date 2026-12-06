@@ -1,6 +1,6 @@
 # Technical spec — v0
 
-**Shape.** One deployable. A Node service serves the JSON API and the built React PWA from the same origin. SQLite on a persistent volume. Single-user login with a JWT cookie. Deployed on Fly.io (Singapore), installable on the phone from Chrome.
+**Shape.** One deployable. A Node service serves the JSON API and the built React PWA from the same origin. SQLite on a persistent volume. Account login with a JWT cookie. Deployed on Fly.io (Singapore), installable on the phone from Chrome.
 
 Same origin is deliberate: no CORS, first-party cookies, one URL to install, one thing to deploy. The phone is a PWA, not a native app.
 
@@ -151,7 +151,7 @@ Every write returns the new row plus the affected state slice so the client can 
 
 ## 6. Auth
 
-Single user. No registration, no user table.
+Multi-user with separate ledgers. Self-serve registration; `users` and per-user ownership are in the schema.
 
 - `ADMIN_USERNAME` (default `admin`). The password comes from `ADMIN_PASSWORD_HASH` or, failing that, `ADMIN_PASSWORD`, which is hashed at boot. Local dev defaults to `admin` / `admin`.
 - `pnpm --filter @ledger/server auth:hash <password>` generates a hash.
@@ -277,7 +277,7 @@ Deploying in M1 is deliberate. The phone path is the riskiest unknown; find out 
 ## 12. Decisions and risks
 
 - **Online-only.** No queue, no sync engine. The phone needs network to read or write. Deliberate simplification; add offline later if it actually hurts.
-- **SQLite, one machine.** Correct for one user. Litestream covers the volume-loss case. If multi-user ever happens, move to Postgres then, not now.
+- **SQLite, one machine.** Correct for a personal app with a handful of users. Litestream covers the volume-loss case. If multi-user ever happens, move to Postgres then, not now.
 - **JWT expiry.** 30 days, no refresh. Re-login is acceptable for a personal app. The token lives in an httpOnly cookie, never localStorage.
 - **Timezones.** The client sends the local date. The server never infers "today". Store dates as strings.
 - **PWA staleness.** Prompt on update; never silently swap the app under the user.

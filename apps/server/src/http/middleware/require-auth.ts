@@ -18,6 +18,7 @@ export function requireAuth(auth: AuthService): MiddlewareHandler<AppEnv> {
       throw new UnauthorizedError("Session expired.");
     }
 
+    c.set("userId", session.id);
     c.set("username", session.username);
     await next();
   };

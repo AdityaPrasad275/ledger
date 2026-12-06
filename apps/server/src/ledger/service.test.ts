@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { ensureAdminUser } from "../auth/bootstrap.js";
 import { openDatabase } from "../db/connection.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
 import { createLedgerRepository } from "./repository.js";
-import { createLedgerService, type LedgerService } from "./service.js";
+import { createLedgerService, type UserLedger } from "./service.js";
 
-function makeLedger(): LedgerService {
+function makeLedger(): UserLedger {
   const db = openDatabase(":memory:");
-  return createLedgerService({ db, repository: createLedgerRepository(db) });
+  const userId = ensureAdminUser(db, {
+    adminUsername: "tester",
+    adminPassword: "test-password",
+  });
+  return createLedgerService({ db, repository: createLedgerRepository(db) }).forUser(userId);
 }
 
-function openUpi(ledger: LedgerService, amount = 500_000, date = "2026-12-01") {
+function openUpi(ledger: UserLedger, amount = 500_000, date = "2026-12-01") {
   return ledger.createNode({
     kind: "asset",
     name: "UPI",
@@ -18,7 +23,7 @@ function openUpi(ledger: LedgerService, amount = 500_000, date = "2026-12-01") {
   });
 }
 
-function openFoodAndChai(ledger: LedgerService) {
+function openFoodAndChai(ledger: UserLedger) {
   const food = ledger.createNode({ kind: "expense", name: "Food" });
   const chai = ledger.createNode({
     kind: "expense",

@@ -1,12 +1,14 @@
 # Ledger
 
-A personal ledger. This is the v0 slice: single-user login, SQLite, and a React frontend.
+A personal ledger. Each account has its own private ledger: SQLite, a JWT cookie, and a React frontend.
 
 The product spec is [SPEC.md](./SPEC.md). The technical plan is [TECH.md](./TECH.md). Current status and next steps: [CHECKPOINT.md](./CHECKPOINT.md).
 
 ## What works right now
 
-- Single-user login with a JWT cookie.
+- Create-your-own account with a JWT cookie; each account has a separate ledger.
+- The owner login is bootstrapped from `ADMIN_*`; anyone else can sign up, optionally
+gated by a `SIGNUP_CODE`.
 - Accounts are just accounts with a signed balance: create one by name, it starts
   at zero. Negative means you owe. **Set balance** enters what the bank says and
   records the difference as a visible balance adjustment.
@@ -75,7 +77,13 @@ pnpm test
 
 ## Auth
 
-Single user. No registration.
+Accounts live in the database. The owner account is created on boot from
+`ADMIN_USERNAME` + `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`); everyone else
+signs up in the app. Each account gets its own accounts, categories, register,
+and private system nodes, so one person's data is invisible to another.
+
+`SIGNUP_CODE` is optional. When set, creating an account requires that code.
+When unset, anyone who can reach the app can sign up, rate limited per IP.
 
 Local dev needs nothing: if `ADMIN_PASSWORD` and `ADMIN_PASSWORD_HASH` are unset, the dev password is `admin`.
 

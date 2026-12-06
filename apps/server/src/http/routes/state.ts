@@ -9,7 +9,7 @@ export function stateRoutes(ledger: LedgerService, auth: AuthService): Hono<AppE
   app.use("*", requireAuth(auth));
 
   app.get("/", (c) => {
-    return c.json(ledger.getState());
+    return c.json(ledger.forUser(c.get("userId")).getState());
   });
 
   return app;

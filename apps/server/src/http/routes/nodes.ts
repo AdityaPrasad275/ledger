@@ -37,7 +37,7 @@ export function nodeRoutes(ledger: LedgerService, auth: AuthService): Hono<AppEn
       );
     }
 
-    const result = ledger.createNode(parsed.data);
+    const result = ledger.forUser(c.get("userId")).createNode(parsed.data);
 
     return c.json(
       { node: result.node, state: result.state },

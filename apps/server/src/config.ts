@@ -10,6 +10,8 @@ export interface AppConfig {
   adminPassword?: string;
   adminPasswordHash?: string;
   jwtSecret: string;
+  /** When set, creating an account requires this code. Unset means open sign-up. */
+  signupCode?: string;
   cookies: CookiePolicy;
 }
 
@@ -36,6 +38,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const adminUsername = env.ADMIN_USERNAME ?? "admin";
   const adminPassword = env.ADMIN_PASSWORD || undefined;
   const adminPasswordHash = env.ADMIN_PASSWORD_HASH || undefined;
+  const signupCode = env.SIGNUP_CODE || undefined;
 
   if (isProduction && !adminPassword && !adminPasswordHash) {
     throw new Error("Set ADMIN_PASSWORD or ADMIN_PASSWORD_HASH.");
@@ -56,6 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     adminPassword,
     adminPasswordHash,
     jwtSecret,
+    signupCode,
     // The one environment decision, resolved here instead of in HTTP code.
     cookies: { secure: isProduction },
   };

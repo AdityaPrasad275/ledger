@@ -2,7 +2,18 @@
 
 This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.md](./TECH.md) for the plan. This file is where the build actually is.
 
-## Latest slice — four operations (6 Dec)
+## Latest slice — accounts (6 Dec)
+
+The app is multi-user. `users` is a real table, `POST /api/auth/register` creates
+an account and its own `genesis`/`unexplained` nodes, and every node and transfer
+carries a `user_id`. The repository scopes every read and write to the signed-in
+user, so another user's id behaves like a missing row. The owner login is still
+bootstrapped from `ADMIN_*` and adopts all pre-existing rows on first boot;
+optional `SIGNUP_CODE` gates registration. 148 tests pass (35 core, 87 server,
+26 web). Migration 3 rebuilds `nodes` for `UNIQUE(user_id, path)`, so two people
+can both have a `food` category.
+
+## Previous slice — four operations (6 Dec)
 
 The write path is now `POST /api/operations` with four shapes: **spend, receive, move, refund**. A transfer stores `counterparty`; the register derives `operation` from the endpoints. The Record screen has four modes with a sentence preview, and the register is category-first (arrows only for moves). Accounts are signed (negative = owed); they are created by name at zero, and a **Set balance** action posts a visible `genesis ↔ account` adjustment. 127 tests pass (35 core, 66 server, 26 web); commits `3d2c078`, `d1873a8`, `96f9102`.
 
@@ -164,7 +175,9 @@ Error shape: `{ "error": { "code": "...", "message": "...", "details"?: ... } }`
 | Method | Path | Auth |
 |---|---|---|
 | GET | `/api/health` | public |
+| GET | `/api/auth/config` | public (is a sign-up code required) |
 | POST | `/api/auth/login` | public |
+| POST | `/api/auth/register` | public (optional `SIGNUP_CODE`) |
 | POST | `/api/auth/logout` | public (clears cookie) |
 | GET | `/api/auth/me` | protected |
 | GET | `/api/state` | protected |
@@ -211,7 +224,7 @@ adb reverse tcp:5173 tcp:5173
 - Category tree rolls up; `food` = `food/chai` + `food/chips`.
 - Opening balances go through `genesis`: asset `genesis → account`, liability `account → genesis`.
 - Observations are world truth. Delta = observed − book(as of date), derived, never stored. Re-observing does not erase a gap.
-- Single user, INR only, online-only. No offline queue.
+- Multi-user with **separate ledgers**: one env-bootstrapped owner plus self-serve accounts. INR only, online-only. No offline queue.
 - Same-origin: the server serves the API and the built frontend. One deployable.
 - SQLite on a Fly volume, not Postgres.
 - No LLM/NLP. Explicit input.
@@ -237,6 +250,11 @@ adb reverse tcp:5173 tcp:5173
 
 ## Gotchas
 
+- **Back up the Fly volume before deploying migration 3.** It rebuilds `nodes`.
+  The upgrade was tested against a copy of the local DB: rows are adopted by the
+  owner, system nodes are reused, and a second boot is a no-op.
+- **Changing `ADMIN_USERNAME` creates a new owner** rather than renaming the old
+  one. Existing data stays with the old login.
 - **Backups are not implemented.** The Fly volume is the only copy. This is the biggest real risk.
 - The web is **not a PWA yet**. No manifest or service worker. "Add to Home Screen" may create only a shortcut.
 - **`TECH.md` is stale on the web.** It lists Tailwind, TanStack Query, React Router, and `vite-plugin-pwa`. The build uses plain CSS, a context, the History API, and no service worker. `TECH.md` is the original plan; this file is what exists.

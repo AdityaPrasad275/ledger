@@ -3,8 +3,11 @@ import { api, ApiError } from "../api/client";
 import type { User } from "../api/contract";
 import { messageOf } from "../lib/errors";
 import { LoginScreen } from "../screens/LoginScreen";
+import { SignUpScreen } from "../screens/SignUpScreen";
 import { LedgerProvider } from "../state/LedgerProvider";
 import { Shell } from "./Shell";
+
+type SignedOutScreen = "login" | "sign-up";
 
 /**
  * Session gate. Everything above the shell is about who is signed in; the
@@ -12,6 +15,7 @@ import { Shell } from "./Shell";
  */
 export function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [screen, setScreen] = useState<SignedOutScreen>("login");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +46,11 @@ export function App() {
     setError(null);
   }
 
+  function handleSignedOut() {
+    setUser(null);
+    setScreen("login");
+  }
+
   if (loading) {
     return (
       <main>
@@ -51,12 +60,20 @@ export function App() {
   }
 
   if (!user) {
-    return <LoginScreen onSignedIn={handleSignedIn} notice={error} />;
+    return screen === "sign-up" ? (
+      <SignUpScreen onSignedIn={handleSignedIn} onSignIn={() => setScreen("login")} />
+    ) : (
+      <LoginScreen
+        onSignedIn={handleSignedIn}
+        onCreateAccount={() => setScreen("sign-up")}
+        notice={error}
+      />
+    );
   }
 
   return (
     <LedgerProvider>
-      <Shell user={user} onSignedOut={() => setUser(null)} />
+      <Shell user={user} onSignedOut={handleSignedOut} />
     </LedgerProvider>
   );
 }
