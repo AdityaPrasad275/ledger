@@ -33,6 +33,12 @@
   white-space: nowrap;
 }
 
+.row-actions {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
 .category-row .row-name {
   color: var(--fg);
 }
@@ -420,6 +426,10 @@ button.link:hover:not(:disabled) {
 .tag-refund {
   border-color: color-mix(in srgb, var(--accent) 34%, transparent);
   color: var(--accent);
+}
+
+.tag-adjustment {
+  border-color: color-mix(in srgb, var(--muted) 45%, transparent);
 }
 
 .colophon {

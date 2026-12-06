@@ -32,6 +32,7 @@ function direction(transfer: RegisterTransfer): "out" | "in" | "move" {
 
 function tag(transfer: RegisterTransfer): string | null {
   if (transfer.operation === "refund") return "refund";
+  if (transfer.note === "Balance adjustment") return "adjustment";
   if (transfer.from.path === "genesis" || transfer.to.path === "genesis") return "opening";
   if (transfer.from.kind === "expense") return "refund";
   if (transfer.to.kind === "income") return "reversal";

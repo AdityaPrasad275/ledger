@@ -10,7 +10,6 @@ import {
 export type AccountState = {
   id: string;
   name: string;
-  kind: "asset" | "liability";
   path: string;
   balancePaise: number;
 };
@@ -54,7 +53,6 @@ export function buildState(nodes: readonly Node[], transfers: readonly Transfer[
     .map((node) => ({
       id: node.id,
       name: node.name,
-      kind: node.kind,
       path: node.path,
       balancePaise: displayBalance(node, transfers),
     }));

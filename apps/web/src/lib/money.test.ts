@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, parseRupeesToPaise } from "./money";
+import { formatMoney, parseRupeesToPaise, parseSignedRupeesToPaise } from "./money";
 
 /** Symbols are an ICU concern; these assertions are about digits and grouping. */
 function digits(value: number): string {
@@ -21,6 +21,21 @@ describe("parseRupeesToPaise", () => {
     expect(parseRupeesToPaise("12.345")).toBeNull();
     expect(parseRupeesToPaise(".5")).toBeNull();
     expect(parseRupeesToPaise("abc")).toBeNull();
+  });
+});
+
+describe("parseSignedRupeesToPaise", () => {
+  it("parses signed balances including zero", () => {
+    expect(parseSignedRupeesToPaise("3000")).toBe(300_000);
+    expect(parseSignedRupeesToPaise("-3000")).toBe(-300_000);
+    expect(parseSignedRupeesToPaise("-1,250.50")).toBe(-125050);
+    expect(parseSignedRupeesToPaise("0")).toBe(0);
+  });
+
+  it("rejects malformed balances", () => {
+    expect(parseSignedRupeesToPaise("")).toBeNull();
+    expect(parseSignedRupeesToPaise("1.234")).toBeNull();
+    expect(parseSignedRupeesToPaise("--5")).toBeNull();
   });
 });
 

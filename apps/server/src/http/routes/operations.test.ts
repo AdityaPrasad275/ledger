@@ -134,7 +134,7 @@ describe("operation routes", () => {
     });
 
     let state = await getState(app, cookie);
-    expect(state.accounts.find((account) => account.id === card)?.balancePaise).toBe(54_000);
+    expect(state.accounts.find((account) => account.id === card)?.balancePaise).toBe(-54_000);
     expect(state.accounts.find((account) => account.id === upi)?.balancePaise).toBe(100_000);
     expect(state.categories.find((category) => category.id === beauty)?.totalPaise).toBe(54_000);
 
@@ -148,7 +148,7 @@ describe("operation routes", () => {
     });
 
     state = await getState(app, cookie);
-    expect(state.accounts.find((account) => account.id === card)?.balancePaise).toBe(54_000);
+    expect(state.accounts.find((account) => account.id === card)?.balancePaise).toBe(-54_000);
     expect(state.accounts.find((account) => account.id === upi)?.balancePaise).toBe(154_000);
     expect(state.categories.find((category) => category.id === beauty)?.totalPaise).toBe(0);
 

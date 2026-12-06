@@ -13,15 +13,16 @@ export function netForNode(nodeId: string, transfers: readonly Transfer[]): Pais
 
 /**
  * Balance as a human reads it.
- * Assets and expenses: in - out. Liabilities and income: out - in.
+ * Assets and expenses: in - out. Income: out - in.
+ * A liability is a signed account: negative means owed.
  */
 export function displayBalance(node: Node, transfers: readonly Transfer[]): Paise {
   const net = netForNode(node.id, transfers);
   switch (node.kind) {
     case "asset":
     case "expense":
-      return net;
     case "liability":
+      return net;
     case "income":
       return paise(-net);
     case "equity":

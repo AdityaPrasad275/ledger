@@ -5,7 +5,6 @@ export type User = {
 export type Account = {
   id: string;
   name: string;
-  kind: "asset" | "liability";
   path: string;
   balancePaise: number;
 };
@@ -99,6 +98,11 @@ export type NodeResponse = {
 
 export type TransferResponse = {
   transfer: Transfer;
+  state: LedgerState;
+};
+
+export type SetBalanceResponse = {
+  transfer: Transfer | null;
   state: LedgerState;
 };
 

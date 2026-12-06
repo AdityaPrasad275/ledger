@@ -48,7 +48,7 @@ describe("ledger service: nodes", () => {
     });
   });
 
-  it("creates a liability opening balance in the owed direction", () => {
+  it("creates a liability opening as a signed negative balance", () => {
     const ledger = makeLedger();
     const result = ledger.createNode({
       kind: "liability",
@@ -58,7 +58,7 @@ describe("ledger service: nodes", () => {
     });
 
     expect(result.state.accounts).toEqual([
-      expect.objectContaining({ path: "card", balancePaise: 300_000 }),
+      expect.objectContaining({ path: "card", balancePaise: -300_000 }),
     ]);
 
     const register = ledger.listRegister({ limit: 50 });

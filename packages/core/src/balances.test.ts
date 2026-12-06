@@ -54,9 +54,9 @@ describe("displayBalance", () => {
     expect(displayBalance(food, transfers)).toBe(10_000);
   });
 
-  it("shows a liability as positive owed", () => {
+  it("shows a liability as a signed balance, negative when owed", () => {
     const transfers = [transfer("t1", "card", "food", 300_000)];
-    expect(displayBalance(card, transfers)).toBe(300_000);
+    expect(displayBalance(card, transfers)).toBe(-300_000);
   });
 
   it("shows income as positive earned", () => {

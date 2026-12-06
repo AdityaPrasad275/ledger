@@ -39,7 +39,7 @@ describe("node routes", () => {
     });
   });
 
-  it("creates a liability opening balance in the owed direction", async () => {
+  it("creates a liability opening as a signed negative balance", async () => {
     const { app, cookie } = await signedInApp();
     const { body } = await createNode(app, cookie, {
       kind: "liability",
@@ -49,7 +49,7 @@ describe("node routes", () => {
     });
 
     expect(body.state.accounts).toEqual([
-      expect.objectContaining({ path: "card", balancePaise: 300_000 }),
+      expect.objectContaining({ path: "card", balancePaise: -300_000 }),
     ]);
   });
 

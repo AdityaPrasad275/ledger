@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
+  displayBalance,
   isInSubtree,
   planOperation,
   slugify,
@@ -43,6 +44,13 @@ export type CreateTransferInput = {
 /** An operation plus the optional client id used for idempotent retries. */
 export type CreateOperationInput = Operation & { id?: string };
 
+export type SetAccountBalanceInput = {
+  id?: string;
+  accountId: string;
+  balancePaise: number;
+  date: string;
+};
+
 export type RegisterFilters = {
   limit: number;
   accountId?: string;
@@ -64,6 +72,11 @@ export interface LedgerService {
     state: LedgerState;
     created: boolean;
     operation: Operation["kind"];
+  };
+  setAccountBalance(input: SetAccountBalanceInput): {
+    transfer: Transfer | null;
+    state: LedgerState;
+    created: boolean;
   };
   listRegister(filters: RegisterFilters): RegisterEntry[];
 }
@@ -257,6 +270,57 @@ export function createLedgerService({
         created: true,
         operation: input.kind,
       };
+    },
+
+    setAccountBalance(input) {
+      if (input.id) {
+        const existing = repository.getTransfer(input.id);
+        if (existing) {
+          return { transfer: existing, state: snapshot(), created: false };
+        }
+      }
+
+      const account = repository.getNode(input.accountId);
+      if (!account) {
+        throw new NotFoundError("Account not found.");
+      }
+      if (account.archivedAt) {
+        throw new ValidationError("That account is archived.");
+      }
+      if (account.kind !== "asset" && account.kind !== "liability") {
+        throw new ValidationError("Only accounts can have their balance set.");
+      }
+      if (!Number.isSafeInteger(input.balancePaise)) {
+        throw new ValidationError("Balance must be a whole number of paise.");
+      }
+
+      const current = displayBalance(account, repository.listTransfers());
+      const delta = input.balancePaise - current;
+
+      if (delta === 0) {
+        return { transfer: null, state: snapshot(), created: false };
+      }
+
+      const id = input.id ?? crypto.randomUUID();
+      const now = new Date().toISOString();
+      const fromId = delta > 0 ? "genesis" : account.id;
+      const toId = delta > 0 ? account.id : "genesis";
+      const amountPaise = Math.abs(delta);
+
+      repository.insertTransfer({
+        id,
+        fromId,
+        toId,
+        amountPaise,
+        date: input.date,
+        note: "Balance adjustment",
+        counterparty: null,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const transfer = repository.getTransfer(id)!;
+      return { transfer, state: snapshot(), created: true };
     },
 
     listRegister(filters) {
