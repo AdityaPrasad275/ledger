@@ -78,15 +78,15 @@ export function CategoryForm({
         </label>
 
         <label className="field">
-          <span className="label">kind</span>
+          <span className="label">type</span>
           <select
             value={draft.kind}
             onChange={(event) =>
               patch({ kind: event.target.value as Draft["kind"], parentId: "" })
             }
           >
-            <option value="expense">expense</option>
-            <option value="income">income</option>
+            <option value="expense">Spending</option>
+            <option value="income">Income</option>
           </select>
         </label>
       </div>

@@ -28,6 +28,7 @@ src/
   lib/
     money.ts          rupee parsing and money formatting
     dates.ts          local calendar dates and date formatting
+    operations.ts     operation payloads and the sentence preview
   state/
     LedgerProvider.tsx  the one server-state snapshot, load and error flags
     useLedger.ts        the context shape and its hook
@@ -37,7 +38,7 @@ src/
                       callbacks. No fetch, no formatting rules.
     accounts/         AccountsScreen.tsx + AccountForm.tsx
     categories/       CategoriesScreen.tsx + CategoryForm.tsx
-    record/           RecordScreen.tsx + TransferForm.tsx
+    record/           RecordScreen.tsx + OperationForm.tsx
     register/         RegisterScreen.tsx + RegisterList.tsx
   styles/
     tokens.css        colors, fonts, shadows; light and dark
@@ -63,6 +64,10 @@ src/
   instead of one `useState` per field. The form validates before the POST; the
   server is still the source of truth, and success is reported through
   `onSaved`.
+- Record has four modes — spend, receive, move, refund. Each mode builds one
+  operation (`lib/operations.ts`) and posts it to `/api/operations`. The form
+  never builds `fromId`/`toId`; the server maps the operation to a transfer.
+  The sentence preview is the contract the user reads before saving.
 - Display components are pure. `RegisterList` and `TabBar` take props and return
   markup.
 - The web never recomputes ledger math. Balances and totals arrive from the

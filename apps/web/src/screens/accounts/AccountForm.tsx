@@ -86,20 +86,20 @@ export function AccountForm({
         </label>
 
         <label className="field">
-          <span className="label">kind</span>
+          <span className="label">type</span>
           <select
             value={draft.kind}
             onChange={(event) => patch({ kind: event.target.value as Draft["kind"] })}
           >
-            <option value="asset">asset</option>
-            <option value="liability">liability</option>
+            <option value="asset">Money I have</option>
+            <option value="liability">Money I owe</option>
           </select>
         </label>
       </div>
 
       <div className="field-row">
         <label className="field">
-          <span className="label">{draft.kind === "asset" ? "opening balance" : "opening owed"}</span>
+          <span className="label">{draft.kind === "asset" ? "current balance" : "current owed"}</span>
           <div className="input-money">
             <span aria-hidden="true">₹</span>
             <input

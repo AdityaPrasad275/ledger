@@ -26,6 +26,47 @@ export type LedgerState = {
 
 export type OperationKind = "spend" | "receive" | "move" | "refund";
 
+export type SpendInput = {
+  kind: "spend";
+  accountId: string;
+  categoryId: string;
+  counterparty?: string;
+  amountPaise: number;
+  date: string;
+  note?: string;
+};
+
+export type ReceiveInput = {
+  kind: "receive";
+  accountId: string;
+  categoryId: string;
+  counterparty?: string;
+  amountPaise: number;
+  date: string;
+  note?: string;
+};
+
+export type MoveInput = {
+  kind: "move";
+  fromAccountId: string;
+  toAccountId: string;
+  amountPaise: number;
+  date: string;
+  note?: string;
+};
+
+export type RefundInput = {
+  kind: "refund";
+  accountId: string;
+  categoryId: string;
+  counterparty?: string;
+  amountPaise: number;
+  date: string;
+  note?: string;
+};
+
+export type OperationInput = SpendInput | ReceiveInput | MoveInput | RefundInput;
+
 export type Transfer = {
   id: string;
   fromId: string;
