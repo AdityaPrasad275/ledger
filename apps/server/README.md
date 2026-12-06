@@ -19,10 +19,12 @@ src/
   validation.ts            shared date validation
 
   auth/
-    service.ts             login, rate limit, token verification
+    service.ts             login, register, rate limit, token verification
+    bootstrap.ts           owner account and pre-multi-user row adoption
+    users.ts               user rows; case-insensitive username lookup
     password.ts            scrypt hashing and verification
     session.ts             JWT signing and verification
-    rate-limit.ts          in-memory login attempt counter
+    rate-limit.ts          in-memory attempt counter for login and sign-up
 
   ledger/
     service.ts             use cases: create node, create transfer, read state
@@ -37,9 +39,9 @@ src/
     routes/                thin controllers
 
   db/
-    connection.ts          SQLite connection, PRAGMAs, open + migrate + seed
+    connection.ts          SQLite connection, PRAGMAs, open + migrate
     migrations.ts          schema versions
-    seed.ts                genesis and unexplained
+    seed.ts                per-user genesis and unexplained nodes
 
 scripts/
   hash-password.ts         CLI, outside the build
@@ -49,6 +51,7 @@ scripts/
 
 - Routes parse input, call one service method, and choose a status. No SQL.
 - Services own rules, idempotency, and transaction boundaries.
+- Every repository method takes a user id; queries are scoped to it.
 - Repositories are the only place with ledger SQL. The database module owns the
   connection, migrations, and the health ping.
 - The read model turns domain objects into the API contract.

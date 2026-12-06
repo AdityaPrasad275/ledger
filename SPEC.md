@@ -59,7 +59,7 @@ A ₹3,000 card dinner split three ways is three transfers from the card: ₹1,0
    - income: outflows − inflows (positive = earned)
    - equity: signed, hidden
 6. Only a transfer changes the book. An observation never changes it.
-7. One ledger, one user, one currency.
+7. One ledger per user, one currency.
 
 ---
 

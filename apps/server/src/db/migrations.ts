@@ -55,6 +55,51 @@ const MIGRATIONS: Migration[] = [
       ALTER TABLE transfers ADD COLUMN counterparty TEXT;
     `,
   },
+  {
+    version: 3,
+    sql: `
+      -- One row per login. Data rows point at their owner.
+      CREATE TABLE users (
+        id TEXT PRIMARY KEY,
+        username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      -- Node paths are unique per user, not globally: two people can both have
+      -- "food". SQLite cannot drop the old global UNIQUE(path), so rebuild.
+      -- Legacy rows keep a NULL owner until boot adopts them (see auth/bootstrap).
+      CREATE TABLE nodes_v3 (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id),
+        kind TEXT NOT NULL CHECK (kind IN ('asset', 'liability', 'equity', 'expense', 'income')),
+        name TEXT NOT NULL,
+        path TEXT NOT NULL,
+        parent_id TEXT REFERENCES nodes_v3(id),
+        system INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        archived_at TEXT,
+        UNIQUE (user_id, path)
+      );
+
+      INSERT INTO nodes_v3
+        (id, user_id, kind, name, path, parent_id, system, created_at, updated_at, archived_at)
+      SELECT id, NULL, kind, name, path, parent_id, system, created_at, updated_at, archived_at
+      FROM nodes;
+
+      DROP TABLE nodes;
+      ALTER TABLE nodes_v3 RENAME TO nodes;
+
+      CREATE INDEX idx_nodes_parent ON nodes(parent_id);
+      CREATE INDEX idx_nodes_user ON nodes(user_id);
+
+      -- Denormalised owner on transfers so the register is one scoped query
+      -- instead of a join. Nodes are the source of truth for ownership.
+      ALTER TABLE transfers ADD COLUMN user_id TEXT REFERENCES users(id);
+      CREATE INDEX idx_transfers_user_date ON transfers(user_id, date);
+    `,
+  },
 ];
 
 export function migrate(db: DatabaseSync): void {
@@ -70,20 +115,27 @@ export function migrate(db: DatabaseSync): void {
   }>;
   const applied = new Set(rows.map((row) => row.version));
 
-  for (const migration of MIGRATIONS) {
-    if (applied.has(migration.version)) continue;
+  // Rebuilding a referenced table (migration 3) requires foreign keys off.
+  // The pragma is a no-op inside a transaction, so it runs before the loop.
+  db.exec("PRAGMA foreign_keys = OFF");
+  try {
+    for (const migration of MIGRATIONS) {
+      if (applied.has(migration.version)) continue;
 
-    db.exec("BEGIN");
-    try {
-      db.exec(migration.sql);
-      db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)").run(
-        migration.version,
-        new Date().toISOString(),
-      );
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
+      db.exec("BEGIN");
+      try {
+        db.exec(migration.sql);
+        db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)").run(
+          migration.version,
+          new Date().toISOString(),
+        );
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
     }
+  } finally {
+    db.exec("PRAGMA foreign_keys = ON");
   }
 }

@@ -3,7 +3,7 @@
 One screen at a time, one snapshot behind all of them.
 
 ```text
-signed out  App → LoginScreen
+signed out  App → LoginScreen | SignUpScreen
 signed in   URL → routes.ts → Shell → screen → ledger snapshot → api/client.ts → JSON
                                      ↓
                        form POST → server returns state → snapshot replaced
@@ -18,7 +18,7 @@ when it owns one thing, and a folder when it owns a screen plus its form.
 src/
   main.tsx            React root, imports the four stylesheets in order
   app/
-    App.tsx           session gate: loading, then LoginScreen or the shell
+    App.tsx           session gate: loading, then login/sign-up or the shell
     Shell.tsx         signed-in chrome: top bar, five tab panels, tab bar
     TabBar.tsx        navigation and sign out: props in, markup out
     routes.ts         tab ids, paths, History API routing, document title
@@ -33,7 +33,8 @@ src/
     LedgerProvider.tsx  the one server-state snapshot, load and error flags
     useLedger.ts        the context shape and its hook
   screens/
-    LoginScreen.tsx   the signed-out screen
+    LoginScreen.tsx   sign in, or switch to sign-up
+    SignUpScreen.tsx  create an account; shows the code field when required
     NetScreen.tsx     one per tab. Read the snapshot, lay out the screen, pass
                       callbacks. No fetch, no formatting rules.
     accounts/         AccountsScreen.tsx + AccountForm.tsx + SetBalanceForm.tsx

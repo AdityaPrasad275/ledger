@@ -59,7 +59,8 @@ export type RegisterFilters = {
   to?: string;
 };
 
-export interface LedgerService {
+/** The ledger as one signed-in user sees it. */
+export interface UserLedger {
   getState(): LedgerState;
   createNode(input: CreateNodeInput): { node: Node; state: LedgerState; created: boolean };
   createTransfer(input: CreateTransferInput): {
@@ -81,6 +82,11 @@ export interface LedgerService {
   listRegister(filters: RegisterFilters): RegisterEntry[];
 }
 
+export interface LedgerService {
+  /** A view of the repository limited to one user's rows. */
+  forUser(userId: string): UserLedger;
+}
+
 export function createLedgerService({
   db,
   repository,
@@ -88,8 +94,36 @@ export function createLedgerService({
   db: DatabaseSync;
   repository: LedgerRepository;
 }): LedgerService {
+  return {
+    forUser(userId) {
+      return createUserLedger({ db, repository, userId });
+    },
+  };
+}
+
+function createUserLedger({
+  db,
+  repository,
+  userId,
+}: {
+  db: DatabaseSync;
+  repository: LedgerRepository;
+  userId: string;
+}): UserLedger {
   function snapshot(): LedgerState {
-    return buildState(repository.listNodes(), repository.listTransfers());
+    return buildState(repository.listNodes(userId), repository.listTransfers(userId));
+  }
+
+  /**
+   * Genesis is where opening balances and balance adjustments come from. It is
+   * seeded per user, so its id is not a constant like it was in single-user.
+   */
+  function systemNode(path: "genesis" | "unexplained"): Node {
+    const node = repository.getNodeByPath(userId, path);
+    if (!node || !node.system) {
+      throw new Error(`The "${path}" system node is missing for this user.`);
+    }
+    return node;
   }
 
   return {
@@ -99,7 +133,7 @@ export function createLedgerService({
       const id = input.id ?? crypto.randomUUID();
 
       // A retried create returns the row it already made.
-      const existing = repository.getNode(id);
+      const existing = repository.getNode(userId, id);
       if (existing) {
         return { node: existing, state: snapshot(), created: false };
       }
@@ -110,7 +144,7 @@ export function createLedgerService({
         throw new ValidationError("Name must contain a letter or digit.");
       }
 
-      const parent = input.parentId ? repository.getNode(input.parentId) : null;
+      const parent = input.parentId ? repository.getNode(userId, input.parentId) : null;
       if (input.parentId && !parent) {
         throw new NotFoundError("Parent node not found.");
       }
@@ -125,7 +159,7 @@ export function createLedgerService({
       }
 
       const path = parent ? `${parent.path}/${slug}` : slug;
-      if (repository.getNodeByPath(path)) {
+      if (repository.getNodeByPath(userId, path)) {
         throw new ConflictError(`A node already exists at "${path}".`);
       }
 
@@ -146,7 +180,7 @@ export function createLedgerService({
       const now = new Date().toISOString();
 
       withTransaction(db, () => {
-        repository.insertNode({
+        repository.insertNode(userId, {
           id,
           kind: input.kind,
           name,
@@ -157,9 +191,11 @@ export function createLedgerService({
         });
 
         if (openingBalance > 0) {
-          const [fromId, toId] = input.kind === "asset" ? ["genesis", id] : [id, "genesis"];
+          const genesis = systemNode("genesis");
+          const [fromId, toId] =
+            input.kind === "asset" ? [genesis.id, id] : [id, genesis.id];
 
-          repository.insertTransfer({
+          repository.insertTransfer(userId, {
             id: `opening-${id}`,
             fromId,
             toId,
@@ -173,20 +209,20 @@ export function createLedgerService({
         }
       });
 
-      const node = repository.getNode(id)!;
+      const node = repository.getNode(userId, id)!;
       return { node, state: snapshot(), created: true };
     },
 
     createTransfer(input) {
       if (input.id) {
-        const existing = repository.getTransfer(input.id);
+        const existing = repository.getTransfer(userId, input.id);
         if (existing) {
           return { transfer: existing, state: snapshot(), created: false };
         }
       }
 
-      const from = repository.getNode(input.fromId);
-      const to = repository.getNode(input.toId);
+      const from = repository.getNode(userId, input.fromId);
+      const to = repository.getNode(userId, input.toId);
 
       if (!from) {
         throw new NotFoundError("Source node not found.");
@@ -205,7 +241,7 @@ export function createLedgerService({
       const counterparty = input.counterparty?.trim() ? input.counterparty.trim() : null;
       const now = new Date().toISOString();
 
-      repository.insertTransfer({
+      repository.insertTransfer(userId, {
         id,
         fromId: from.id,
         toId: to.id,
@@ -217,13 +253,13 @@ export function createLedgerService({
         updatedAt: now,
       });
 
-      const transfer = repository.getTransfer(id)!;
+      const transfer = repository.getTransfer(userId, id)!;
       return { transfer, state: snapshot(), created: true };
     },
 
     createOperation(input) {
       if (input.id) {
-        const existing = repository.getTransfer(input.id);
+        const existing = repository.getTransfer(userId, input.id);
         if (existing) {
           return {
             transfer: existing,
@@ -241,7 +277,7 @@ export function createLedgerService({
 
       const nodes = new Map<string, Node>();
       for (const nodeId of ids) {
-        const node = repository.getNode(nodeId);
+        const node = repository.getNode(userId, nodeId);
         if (node) nodes.set(nodeId, node);
       }
 
@@ -256,14 +292,14 @@ export function createLedgerService({
       const id = input.id ?? crypto.randomUUID();
       const now = new Date().toISOString();
 
-      repository.insertTransfer({
+      repository.insertTransfer(userId, {
         id,
         ...plan.transfer,
         createdAt: now,
         updatedAt: now,
       });
 
-      const transfer = repository.getTransfer(id)!;
+      const transfer = repository.getTransfer(userId, id)!;
       return {
         transfer,
         state: snapshot(),
@@ -274,13 +310,13 @@ export function createLedgerService({
 
     setAccountBalance(input) {
       if (input.id) {
-        const existing = repository.getTransfer(input.id);
+        const existing = repository.getTransfer(userId, input.id);
         if (existing) {
           return { transfer: existing, state: snapshot(), created: false };
         }
       }
 
-      const account = repository.getNode(input.accountId);
+      const account = repository.getNode(userId, input.accountId);
       if (!account) {
         throw new NotFoundError("Account not found.");
       }
@@ -294,7 +330,7 @@ export function createLedgerService({
         throw new ValidationError("Balance must be a whole number of paise.");
       }
 
-      const current = displayBalance(account, repository.listTransfers());
+      const current = displayBalance(account, repository.listTransfers(userId));
       const delta = input.balancePaise - current;
 
       if (delta === 0) {
@@ -303,11 +339,12 @@ export function createLedgerService({
 
       const id = input.id ?? crypto.randomUUID();
       const now = new Date().toISOString();
-      const fromId = delta > 0 ? "genesis" : account.id;
-      const toId = delta > 0 ? account.id : "genesis";
+      const genesis = systemNode("genesis");
+      const fromId = delta > 0 ? genesis.id : account.id;
+      const toId = delta > 0 ? account.id : genesis.id;
       const amountPaise = Math.abs(delta);
 
-      repository.insertTransfer({
+      repository.insertTransfer(userId, {
         id,
         fromId,
         toId,
@@ -319,12 +356,12 @@ export function createLedgerService({
         updatedAt: now,
       });
 
-      const transfer = repository.getTransfer(id)!;
+      const transfer = repository.getTransfer(userId, id)!;
       return { transfer, state: snapshot(), created: true };
     },
 
     listRegister(filters) {
-      const nodes = repository.listNodes(true);
+      const nodes = repository.listNodes(userId, true);
 
       let nodeIds: string[] | undefined;
       if (filters.categoryPath) {
@@ -335,7 +372,7 @@ export function createLedgerService({
         if (nodeIds.length === 0) return [];
       }
 
-      const transfers = repository.listRegister({
+      const transfers = repository.listRegister(userId, {
         limit: filters.limit,
         accountId: filters.accountId,
         nodeIds,

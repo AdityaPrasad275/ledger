@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.js";
+import { ensureAdminUser } from "./auth/bootstrap.js";
 import { createAuthService } from "./auth/service.js";
 import { loadConfig } from "./config.js";
 import { createLedgerRepository } from "./ledger/repository.js";
@@ -16,11 +17,14 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const config = loadConfig();
 const port = Number(process.env.PORT ?? 8787);
 
-// Opens SQLite, runs migrations, and seeds genesis/unexplained.
+// Opens SQLite and runs migrations.
 const db = openDatabase();
 
+// Adopt pre-multi-user rows and make sure the owner login exists before serving.
+ensureAdminUser(db, config);
+
 // Build the long-lived pieces once, then hand them to the HTTP layer.
-const auth = createAuthService(config);
+const auth = createAuthService(config, { db });
 const ledger = createLedgerService({
   db,
   repository: createLedgerRepository(db),

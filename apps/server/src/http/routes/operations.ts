@@ -76,7 +76,7 @@ export function operationRoutes(ledger: LedgerService, auth: AuthService): Hono<
       );
     }
 
-    const result = ledger.createOperation(parsed.data);
+    const result = ledger.forUser(c.get("userId")).createOperation(parsed.data);
 
     return c.json(
       {

@@ -95,61 +95,72 @@ export type RegisterFilter = {
   to?: string;
 };
 
+/**
+ * Every method is scoped to one user. A node or transfer that belongs to
+ * someone else is indistinguishable from one that does not exist.
+ */
 export interface LedgerRepository {
-  listNodes(includeArchived?: boolean): Node[];
-  listTransfers(): Transfer[];
-  getNode(id: string): Node | null;
-  getNodeByPath(path: string): Node | null;
-  getTransfer(id: string): Transfer | null;
-  insertNode(node: NewNode): void;
-  insertTransfer(transfer: NewTransfer): void;
-  listRegister(filter: RegisterFilter): Transfer[];
+  listNodes(userId: string, includeArchived?: boolean): Node[];
+  listTransfers(userId: string): Transfer[];
+  getNode(userId: string, id: string): Node | null;
+  getNodeByPath(userId: string, path: string): Node | null;
+  getTransfer(userId: string, id: string): Transfer | null;
+  insertNode(userId: string, node: NewNode): void;
+  insertTransfer(userId: string, transfer: NewTransfer): void;
+  listRegister(userId: string, filter: RegisterFilter): Transfer[];
 }
 
 export function createLedgerRepository(db: DatabaseSync): LedgerRepository {
   return {
-    listNodes(includeArchived = false) {
-      const where = includeArchived ? "" : " WHERE archived_at IS NULL";
+    listNodes(userId, includeArchived = false) {
+      const where = includeArchived
+        ? " WHERE user_id = ?"
+        : " WHERE user_id = ? AND archived_at IS NULL";
       const rows = db
         .prepare(`SELECT ${NODE_COLUMNS} FROM nodes${where} ORDER BY path`)
-        .all() as unknown as NodeRow[];
+        .all(userId) as unknown as NodeRow[];
       return rows.map(toNode);
     },
 
-    listTransfers() {
+    listTransfers(userId) {
       const rows = db
-        .prepare(`SELECT ${TRANSFER_COLUMNS} FROM transfers ORDER BY date, created_at, id`)
-        .all() as unknown as TransferRow[];
+        .prepare(
+          `SELECT ${TRANSFER_COLUMNS} FROM transfers WHERE user_id = ?
+           ORDER BY date, created_at, id`,
+        )
+        .all(userId) as unknown as TransferRow[];
       return rows.map(toTransfer);
     },
 
-    getNode(id) {
+    getNode(userId, id) {
       const row = db
-        .prepare(`SELECT ${NODE_COLUMNS} FROM nodes WHERE id = ?`)
-        .get(id) as unknown as NodeRow | undefined;
+        .prepare(`SELECT ${NODE_COLUMNS} FROM nodes WHERE user_id = ? AND id = ?`)
+        .get(userId, id) as unknown as NodeRow | undefined;
       return row ? toNode(row) : null;
     },
 
-    getNodeByPath(path) {
+    getNodeByPath(userId, path) {
       const row = db
-        .prepare(`SELECT ${NODE_COLUMNS} FROM nodes WHERE path = ?`)
-        .get(path) as unknown as NodeRow | undefined;
+        .prepare(`SELECT ${NODE_COLUMNS} FROM nodes WHERE user_id = ? AND path = ?`)
+        .get(userId, path) as unknown as NodeRow | undefined;
       return row ? toNode(row) : null;
     },
 
-    getTransfer(id) {
+    getTransfer(userId, id) {
       const row = db
-        .prepare(`SELECT ${TRANSFER_COLUMNS} FROM transfers WHERE id = ?`)
-        .get(id) as unknown as TransferRow | undefined;
+        .prepare(`SELECT ${TRANSFER_COLUMNS} FROM transfers WHERE user_id = ? AND id = ?`)
+        .get(userId, id) as unknown as TransferRow | undefined;
       return row ? toTransfer(row) : null;
     },
 
-    insertNode(node) {
+    insertNode(userId, node) {
       db.prepare(
-        `INSERT INTO nodes (id, kind, name, path, parent_id, system, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
+        `INSERT INTO nodes
+           (id, user_id, kind, name, path, parent_id, system, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       ).run(
         node.id,
+        userId,
         node.kind,
         node.name,
         node.path,
@@ -159,13 +170,14 @@ export function createLedgerRepository(db: DatabaseSync): LedgerRepository {
       );
     },
 
-    insertTransfer(transfer) {
+    insertTransfer(userId, transfer) {
       db.prepare(
         `INSERT INTO transfers
-           (id, from_id, to_id, amount_paise, date, note, counterparty, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, user_id, from_id, to_id, amount_paise, date, note, counterparty, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         transfer.id,
+        userId,
         transfer.fromId,
         transfer.toId,
         transfer.amountPaise,
@@ -177,9 +189,9 @@ export function createLedgerRepository(db: DatabaseSync): LedgerRepository {
       );
     },
 
-    listRegister(filter) {
-      const clauses: string[] = [];
-      const params: Array<string | number> = [];
+    listRegister(userId, filter) {
+      const clauses: string[] = ["user_id = ?"];
+      const params: Array<string | number> = [userId];
 
       if (filter.accountId) {
         clauses.push("(from_id = ? OR to_id = ?)");
@@ -201,10 +213,9 @@ export function createLedgerRepository(db: DatabaseSync): LedgerRepository {
         params.push(filter.to);
       }
 
-      const where = clauses.length > 0 ? ` WHERE ${clauses.join(" AND ")}` : "";
       const rows = db
         .prepare(
-          `SELECT ${TRANSFER_COLUMNS} FROM transfers${where}
+          `SELECT ${TRANSFER_COLUMNS} FROM transfers WHERE ${clauses.join(" AND ")}
            ORDER BY date DESC, created_at DESC, id DESC LIMIT ?`,
         )
         .all(...params, filter.limit) as unknown as TransferRow[];

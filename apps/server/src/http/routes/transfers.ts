@@ -48,7 +48,7 @@ export function transferRoutes(ledger: LedgerService, auth: AuthService): Hono<A
       );
     }
 
-    return c.json({ transfers: ledger.listRegister(parsed.data) });
+    return c.json({ transfers: ledger.forUser(c.get("userId")).listRegister(parsed.data) });
   });
 
   app.post("/", async (c) => {
@@ -62,7 +62,7 @@ export function transferRoutes(ledger: LedgerService, auth: AuthService): Hono<A
       );
     }
 
-    const result = ledger.createTransfer(parsed.data);
+    const result = ledger.forUser(c.get("userId")).createTransfer(parsed.data);
 
     return c.json(
       { transfer: result.transfer, state: result.state },

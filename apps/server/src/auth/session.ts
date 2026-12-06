@@ -9,10 +9,19 @@ function secretKey(secret: string): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-export async function signSession(username: string, secret: string): Promise<string> {
-  return new SignJWT({})
+export type VerifiedSession = {
+  /** The user id. Tokens issued before multi-user carried the username here. */
+  subject: string;
+  username?: string;
+};
+
+export async function signSession(
+  user: { id: string; username: string },
+  secret: string,
+): Promise<string> {
+  return new SignJWT({ username: user.username })
     .setProtectedHeader({ alg: ALG })
-    .setSubject(username)
+    .setSubject(user.id)
     .setIssuer(ISSUER)
     .setAudience(AUDIENCE)
     .setIssuedAt()
@@ -23,7 +32,7 @@ export async function signSession(username: string, secret: string): Promise<str
 export async function verifySession(
   token: string,
   secret: string,
-): Promise<{ username: string } | null> {
+): Promise<VerifiedSession | null> {
   try {
     const { payload } = await jwtVerify(token, secretKey(secret), {
       issuer: ISSUER,
@@ -31,7 +40,11 @@ export async function verifySession(
     });
 
     if (typeof payload.sub !== "string") return null;
-    return { username: payload.sub };
+
+    return {
+      subject: payload.sub,
+      username: typeof payload.username === "string" ? payload.username : undefined,
+    };
   } catch {
     return null;
   }

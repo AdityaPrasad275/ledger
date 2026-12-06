@@ -2,7 +2,6 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrate } from "./migrations.js";
-import { seed } from "./seed.js";
 
 // Local default: <repo>/data/ledger.db, independent of the working directory.
 // Production overrides this with DATABASE_PATH (Fly sets /data/ledger.db).
@@ -23,7 +22,6 @@ export function openDatabase(
   db.exec("PRAGMA busy_timeout = 5000");
 
   migrate(db);
-  seed(db);
 
   return db;
 }

@@ -43,6 +43,13 @@ describe("loadConfig", () => {
     expect(config.cookies.secure).toBe(false);
   });
 
+  it("reads an optional sign-up code", () => {
+    expect(loadConfig({ NODE_ENV: "development" }).signupCode).toBeUndefined();
+
+    const config = loadConfig({ NODE_ENV: "development", SIGNUP_CODE: "let-me-in" });
+    expect(config.signupCode).toBe("let-me-in");
+  });
+
   it("rejects an unknown NODE_ENV instead of silently using development", () => {
     expect(() => loadConfig({ NODE_ENV: "staging" })).toThrow(/NODE_ENV/);
   });
