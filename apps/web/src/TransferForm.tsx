@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api } from "./api";
+import { api } from "./api/client";
 import { formatMoney, localToday, parseRupeesToPaise } from "./money";
-import type { Account, Category, LedgerState, TransferResponse } from "./types";
+import type { Account, Category, LedgerState, TransferResponse } from "./api/contract";
 
 type Option = { id: string; name: string; path: string; kind: string };
 

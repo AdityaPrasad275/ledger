@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { api } from "./api";
-import type { User } from "./types";
+import { api } from "./api/client";
+import type { User } from "./api/contract";
 
 export function Login({
   onSignedIn,

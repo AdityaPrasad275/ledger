@@ -67,9 +67,10 @@ apps/web/src/
   App.tsx             session gate: loading | Login | signed-in app
   Ledger.tsx          shell: provider, top bar, tab panels, tab bar
   LedgerContext.tsx   the one server-state snapshot, loading and error flags
-  api.ts              fetch wrapper and ApiError
-  types.ts            wire types; mirrors the server read model
   tabs.ts             tab ids, paths, History API routing
+  api/
+    client.ts         fetch wrapper and ApiError
+    contract.ts       wire types; mirrors the server read model
   money.ts            rupee parsing, money and date formatting, slug preview
   *Screen.tsx         one per tab: reads the snapshot, lays out, passes callbacks
   *Form.tsx           draft state, validation, one POST, reports the new state
@@ -88,8 +89,8 @@ URL → tabs.ts → Ledger shell → matching screen → LedgerContext snapshot 
 
 Rules worth keeping:
 
-- One transport: every request goes through `api()`. No component calls `fetch`.
-- `types.ts` is a wire contract that mirrors the server's read model. It is not a UI model.
+- One transport: every request goes through `api()` in `api/client.ts`. No component calls `fetch`.
+- `api/contract.ts` is a wire contract that mirrors the server's read model. It is not a UI model.
 - `LedgerContext` is the only owner of server state. A write replaces the snapshot with the state the server returns; a register-changing write refreshes the register once, in the background.
 - Screens orchestrate: read the snapshot, choose layout, wire callbacks. No `fetch`, no formatting rules.
 - Forms own their draft and their client-side validation, then report through `onSaved`. The server is still the source of truth.
@@ -209,6 +210,8 @@ adb reverse tcp:5173 tcp:5173
      styles/    tokens.css, base.css, components.css, screens.css
    ```
    Comes with it: move `slugify` into `@ledger/core` so the server and the form preview share one rule; add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
+
+   Progress, one commit per step: `api/` (done) → `lib/` split + `slugify` in core → `state/` + invalidation policy → `app/` → `screens/` → `styles/` → tests.
 2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
 4. **Date-ranged category totals** — `from`/`to` on category totals.

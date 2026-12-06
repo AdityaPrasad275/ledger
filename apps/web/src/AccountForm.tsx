@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { api } from "./api";
+import { api } from "./api/client";
 import { localToday, parseRupeesToPaise } from "./money";
-import type { LedgerState, NodeResponse } from "./types";
+import type { LedgerState, NodeResponse } from "./api/contract";
 
 export function AccountForm({
   onSaved,

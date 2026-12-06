@@ -1,5 +1,5 @@
 import { formatDate, formatMoney } from "./money";
-import type { NodeRef, RegisterTransfer } from "./types";
+import type { NodeRef, RegisterTransfer } from "./api/contract";
 
 function label(node: NodeRef): string {
   if (node.path === "genesis") return "opening";

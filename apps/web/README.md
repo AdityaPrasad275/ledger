@@ -18,9 +18,10 @@ src/
   App.tsx             session gate: loading, then Login or the signed-in app
   Ledger.tsx          shell: provider, top bar, tab panels, tab bar
   LedgerContext.tsx   the one server-state snapshot, its flags, its refreshes
-  api.ts              fetch wrapper and ApiError
-  types.ts            wire types; mirrors the server's read model
   tabs.ts             tab ids, paths, History API routing, document title
+  api/
+    client.ts         fetch wrapper and ApiError
+    contract.ts       wire types; mirrors the server's read model
   money.ts            rupee parsing, money and date formatting, slug preview
   Login.tsx           the signed-out screen
 
@@ -41,9 +42,10 @@ src/
 
 ## Rules
 
-- One transport: every request goes through `api()`. No component calls `fetch`.
-- `types.ts` mirrors the server's read model. It is a wire contract, not a UI
-  model; the UI derives display values from it.
+- One transport: every request goes through `api()` in `api/client.ts`. No
+  component calls `fetch`.
+- `api/contract.ts` mirrors the server's read model. It is a wire contract, not
+  a UI model; the UI derives display values from it.
 - `LedgerContext` is the only owner of server state. A write replaces the
   snapshot with the state the server returns; a register-changing write
   refreshes the register once, in the background.

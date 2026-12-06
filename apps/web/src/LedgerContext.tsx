@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api } from "./api";
-import type { LedgerState, RegisterTransfer } from "./types";
+import { api } from "./api/client";
+import type { LedgerState, RegisterTransfer } from "./api/contract";
 
 type LedgerContextValue = {
   state: LedgerState | null;

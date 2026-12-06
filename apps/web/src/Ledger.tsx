@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "./api";
+import { api } from "./api/client";
 import { LedgerProvider, useLedger } from "./LedgerContext";
 import { AccountsScreen } from "./AccountsScreen";
 import { CategoriesScreen } from "./CategoriesScreen";
@@ -8,7 +8,7 @@ import { RecordScreen } from "./RecordScreen";
 import { RegisterScreen } from "./RegisterScreen";
 import { TabBar } from "./TabBar";
 import { useTabRoute } from "./tabs";
-import type { User } from "./types";
+import type { User } from "./api/contract";
 
 export function Ledger({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
   return (

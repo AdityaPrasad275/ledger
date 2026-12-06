@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { api } from "./api";
+import { api } from "./api/client";
 import { slugify } from "./money";
-import type { Category, LedgerState, NodeResponse } from "./types";
+import type { Category, LedgerState, NodeResponse } from "./api/contract";
 
 export function CategoryForm({
   categories,

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { api, ApiError } from "./api";
+import { api, ApiError } from "./api/client";
 import { Ledger } from "./Ledger";
 import { Login } from "./Login";
-import type { User } from "./types";
+import type { User } from "./api/contract";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
