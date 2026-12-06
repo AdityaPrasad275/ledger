@@ -1,0 +1,77 @@
+# Web
+
+One screen at a time, one snapshot behind all of them.
+
+```text
+URL  →  tabs.ts  →  Ledger shell  →  screen  →  LedgerContext snapshot  →  api.ts  →  JSON
+                                                      ↓
+                                        form POST returns state → snapshot replaced
+```
+
+## Folders
+
+Today the package is flat. The filename suffix carries the role.
+
+```text
+src/
+  main.tsx            React root, imports the global stylesheet
+  App.tsx             session gate: loading, then Login or the signed-in app
+  Ledger.tsx          shell: provider, top bar, tab panels, tab bar
+  LedgerContext.tsx   the one server-state snapshot, its flags, its refreshes
+  api.ts              fetch wrapper and ApiError
+  types.ts            wire types; mirrors the server's read model
+  tabs.ts             tab ids, paths, History API routing, document title
+  money.ts            rupee parsing, money and date formatting, slug preview
+  Login.tsx           the signed-out screen
+
+  NetScreen.tsx       one per tab. Read the snapshot, lay out the screen, pass
+  AccountsScreen.tsx    callbacks. No fetch, no formatting rules.
+  RecordScreen.tsx
+  CategoriesScreen.tsx
+  RegisterScreen.tsx
+
+  AccountForm.tsx     draft state, client validation, one POST, then onSaved
+  CategoryForm.tsx
+  TransferForm.tsx
+
+  Register.tsx        register list rendering: props in, markup out
+  TabBar.tsx          navigation and sign out: props in, markup out
+  styles.css          tokens, base, primitives, shell
+```
+
+## Rules
+
+- One transport: every request goes through `api()`. No component calls `fetch`.
+- `types.ts` mirrors the server's read model. It is a wire contract, not a UI
+  model; the UI derives display values from it.
+- `LedgerContext` is the only owner of server state. A write replaces the
+  snapshot with the state the server returns; a register-changing write
+  refreshes the register once, in the background.
+- Screens orchestrate: read the snapshot, choose layout, wire callbacks.
+- Forms own their draft and their client-side validation, then report through
+  `onSaved`. The server is still the source of truth for the rules.
+- Display components are pure. `Register` and `TabBar` take props and return
+  markup.
+- The web never recomputes ledger math. Balances and totals arrive from the
+  API; `@ledger/core` owns the money primitives, and `money.ts` only formats.
+- Tabs are routes without a router. `tabs.ts` maps path ⇄ tab, and the server's
+  SPA fallback makes refresh, deep links, and Back work.
+- No router, no data-fetching library, no CSS framework. Each is a deliberate
+  skip at this size, not an oversight.
+
+## Known weak seams
+
+- The folder is flat, so the suffix carries the architecture.
+- `slugify` duplicates the server's path derivation in `ledger/service.ts`.
+- `styles.css` is one 843-line global sheet.
+- No tests. `pnpm -r test` skips this package because it has no `test` script.
+
+The plan to fix them is item 1 under **Next** in [CHECKPOINT.md](../../CHECKPOINT.md).
+
+## Commands
+
+```bash
+pnpm --filter @ledger/web dev
+pnpm --filter @ledger/web build
+pnpm --filter @ledger/web typecheck
+```
