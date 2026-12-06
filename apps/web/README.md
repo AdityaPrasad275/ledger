@@ -79,4 +79,5 @@ for their role, not at the bottom of the last file.
 pnpm --filter @ledger/web dev
 pnpm --filter @ledger/web build
 pnpm --filter @ledger/web typecheck
+pnpm --filter @ledger/web test
 ```

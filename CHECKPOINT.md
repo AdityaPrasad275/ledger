@@ -9,7 +9,7 @@ This is the handoff. Read [SPEC.md](./SPEC.md) for the product truth and [TECH.m
 - **Fly app:** `ap27-simply-ledger`, region `sin` (Mumbai `bom` is retired), volume `data` mounted at `/data`.
 - **Main:** `4dfcf97` — merge of PR #2 (`refactor/backend`). In sync with `origin/main`.
 - **Checkpoint branch:** `checkpoint`, cut from `main`. Holds this doc only, so this exact state is easy to return to.
-- **Tests:** 75 passing (23 core, 52 server). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`, the last green `main`; this branch is not merged yet.
+- **Tests:** 86 passing (23 core, 52 server, 11 web). `pnpm test` and `pnpm build` pass. CI is green on `4dfcf97`, the last green `main`; this branch is not merged yet.
 - **Production smoke check:** `/api/health` returns `{ ok: true, db: true }`.
 - **The app records money end to end.** Accounts, categories, transfers, register, balances, and category totals work. The web is a five-tab shell; layering is documented in [apps/web/README.md](./apps/web/README.md).
 
@@ -222,9 +222,7 @@ adb reverse tcp:5173 tcp:5173
      lib/       money.ts, dates.ts
      styles/    tokens.css, base.css, components.css, screens.css
    ```
-   Comes with it: add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
-
-   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` (done) → `styles/` (done) → tests.
+   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` (done) → `screens/` (done) → `styles/` (done) → tests (done).
 2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
 4. **Date-ranged category totals** — `from`/`to` on category totals.
@@ -239,7 +237,6 @@ adb reverse tcp:5173 tcp:5173
 - The web is **not a PWA yet**. No manifest or service worker. "Add to Home Screen" may create only a shortcut.
 - **`TECH.md` is stale on the web.** It lists Tailwind, TanStack Query, React Router, and `vite-plugin-pwa`. The build uses plain CSS, a context, the History API, and no service worker. `TECH.md` is the original plan; this file is what exists.
 - All five tab panels stay mounted and are hidden with `hidden`, so every screen's effects run on load. Deliberate: a half-typed form survives a tab switch.
-- The web has no tests. `pnpm -r test` skips the package because it has no `test` script.
 - `node:sqlite` needs Node 24+. The Docker image is Node 26.
 - `node:sqlite` `all()` returns null-prototype objects; the repository casts them.
 - Register ordering is `date DESC, created_at DESC, id DESC`. When two rows share a date and `created_at` millisecond, the id decides. Specs should not assume where opening rows land among same-date transfers.
