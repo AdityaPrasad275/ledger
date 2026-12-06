@@ -5,6 +5,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMITED"
+  | "PAYLOAD_TOO_LARGE"
   | "INTERNAL";
 
 /**
@@ -56,5 +57,11 @@ export class ConflictError extends AppError {
 export class RateLimitError extends AppError {
   constructor(message: string) {
     super("RATE_LIMITED", 429, message);
+  }
+}
+
+export class PayloadTooLargeError extends AppError {
+  constructor(message: string) {
+    super("PAYLOAD_TOO_LARGE", 413, message);
   }
 }

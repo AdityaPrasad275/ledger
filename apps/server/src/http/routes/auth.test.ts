@@ -103,3 +103,38 @@ describe("auth routes", () => {
     expect(allowed.response.status).toBe(201);
   });
 });
+
+describe("login rate limiting", () => {
+  it("counts attempts per Fly-Client-IP and ignores spoofed X-Forwarded-For", async () => {
+    const app = makeApp();
+    const attempt = (headers: Record<string, string>) =>
+      app.request("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ username: "admin", password: "wrong" }),
+      });
+
+    for (let i = 0; i < 5; i += 1) {
+      const response = await attempt({
+        "fly-client-ip": "203.0.113.7",
+        "x-forwarded-for": `10.0.0.${i}`,
+      });
+      expect(response.status).toBe(401);
+    }
+
+    // A new fake forwarded address must not buy another attempt.
+    const limited = await attempt({
+      "fly-client-ip": "203.0.113.7",
+      "x-forwarded-for": "10.0.0.99",
+    });
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
+
+    // A different real address keeps its own budget.
+    const other = await attempt({
+      "fly-client-ip": "198.51.100.2",
+      "x-forwarded-for": "10.0.0.99",
+    });
+    expect(other.status).toBe(401);
+  });
+});

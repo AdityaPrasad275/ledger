@@ -21,6 +21,22 @@ primary_region = 'sin'
   auto_stop_machines = 'off'
   min_machines_running = 1
 
+  # Cap in-flight requests so a burst cannot starve the one shared CPU.
+  [http_service.concurrency]
+    type = 'requests'
+    soft_limit = 20
+    hard_limit = 40
+
+# Mark a broken or unresponsive build unhealthy: Fly stops routing to it, and a
+# deploy that never passes the check fails. Fly does not auto-restart on a
+# failing check; a crashed process is restarted separately.
+[[http_service.checks]]
+  grace_period = '10s'
+  interval = '30s'
+  timeout = '5s'
+  method = 'GET'
+  path = '/api/health'
+
 [[vm]]
   cpu_kind = 'shared'
   cpus = 1
