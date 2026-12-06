@@ -3,7 +3,7 @@
 One screen at a time, one snapshot behind all of them.
 
 ```text
-URL  →  tabs.ts  →  Ledger shell  →  screen  →  LedgerContext snapshot  →  api.ts  →  JSON
+URL  →  tabs.ts  →  Ledger shell  →  screen  →  ledger snapshot  →  api.ts  →  JSON
                                                       ↓
                                         form POST returns state → snapshot replaced
 ```
@@ -17,7 +17,6 @@ src/
   main.tsx            React root, imports the global stylesheet
   App.tsx             session gate: loading, then Login or the signed-in app
   Ledger.tsx          shell: provider, top bar, tab panels, tab bar
-  LedgerContext.tsx   the one server-state snapshot, its flags, its refreshes
   tabs.ts             tab ids, paths, History API routing, document title
   api/
     client.ts         fetch wrapper and ApiError
@@ -25,6 +24,9 @@ src/
   lib/
     money.ts          rupee parsing and money formatting
     dates.ts          local calendar dates and date formatting
+  state/
+    LedgerProvider.tsx  the one server-state snapshot, load and error flags
+    useLedger.ts        the context shape and its hook
   Login.tsx           the signed-out screen
 
   NetScreen.tsx       one per tab. Read the snapshot, lay out the screen, pass
@@ -48,9 +50,10 @@ src/
   component calls `fetch`.
 - `api/contract.ts` mirrors the server's read model. It is a wire contract, not
   a UI model; the UI derives display values from it.
-- `LedgerContext` is the only owner of server state. A write replaces the
-  snapshot with the state the server returns; a register-changing write
-  refreshes the register once, in the background.
+- `state/LedgerProvider.tsx` is the only owner of server state. Screens get one
+  mutation entry, `applyWrite`: it replaces the snapshot with what the server
+  returned and decides whether the register is now stale. No screen knows how
+  to refetch.
 - Screens orchestrate: read the snapshot, choose layout, wire callbacks.
 - Forms own their draft and their client-side validation, then report through
   `onSaved`. The server is still the source of truth for the rules.

@@ -1,33 +1,12 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import { api } from "./api/client";
-import type { LedgerState, RegisterTransfer } from "./api/contract";
-
-type LedgerContextValue = {
-  state: LedgerState | null;
-  transfers: RegisterTransfer[] | null;
-  stateLoading: boolean;
-  registerLoading: boolean;
-  stateError: string | null;
-  registerError: string | null;
-  applyState: (state: LedgerState) => void;
-  refreshState: () => Promise<void>;
-  refreshRegister: () => Promise<void>;
-};
-
-const LedgerContext = createContext<LedgerContextValue | null>(null);
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api } from "../api/client";
+import type { LedgerState, RegisterTransfer } from "../api/contract";
+import { LedgerContext } from "./useLedger";
 
 /**
- * One snapshot for the whole app. Tabs only render it; writes replace it with
- * the state slice the server returns, and register-changing writes refresh the
- * register once, in the background.
+ * One snapshot for the whole app. Screens only render it. A write replaces it
+ * with the state slice the server returns, and a register-changing write
+ * refreshes the register once, in the background.
  */
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LedgerState | null>(null);
@@ -36,11 +15,6 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [registerLoading, setRegisterLoading] = useState(true);
   const [stateError, setStateError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
-
-  const applyState = useCallback((next: LedgerState) => {
-    setState(next);
-    setStateError(null);
-  }, []);
 
   const refreshState = useCallback(async () => {
     setStateLoading(true);
@@ -72,6 +46,15 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     void refreshRegister();
   }, [refreshState, refreshRegister]);
 
+  const applyWrite = useCallback(
+    (next: LedgerState, options?: { registerChanged?: boolean }) => {
+      setState(next);
+      setStateError(null);
+      if (options?.registerChanged) void refreshRegister();
+    },
+    [refreshRegister],
+  );
+
   const value = useMemo(
     () => ({
       state,
@@ -80,30 +63,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       registerLoading,
       stateError,
       registerError,
-      applyState,
-      refreshState,
-      refreshRegister,
+      applyWrite,
     }),
-    [
-      state,
-      transfers,
-      stateLoading,
-      registerLoading,
-      stateError,
-      registerError,
-      applyState,
-      refreshState,
-      refreshRegister,
-    ],
+    [state, transfers, stateLoading, registerLoading, stateError, registerError, applyWrite],
   );
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
-}
-
-export function useLedger(): LedgerContextValue {
-  const value = useContext(LedgerContext);
-  if (!value) {
-    throw new Error("useLedger must be used inside LedgerProvider.");
-  }
-  return value;
 }

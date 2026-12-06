@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { CategoryForm } from "./CategoryForm";
-import { useLedger } from "./LedgerContext";
+import { useLedger } from "./state/useLedger";
 import { formatMoney } from "./lib/money";
 
 export function CategoriesScreen() {
-  const { state, applyState } = useLedger();
+  const { state, applyWrite } = useLedger();
   const [adding, setAdding] = useState(false);
 
   return (
@@ -23,7 +23,7 @@ export function CategoriesScreen() {
       {adding && (
         <CategoryForm
           categories={state?.categories ?? []}
-          onSaved={applyState}
+          onSaved={applyWrite}
           onClose={() => setAdding(false)}
         />
       )}

@@ -59,14 +59,13 @@ Rules worth keeping:
 
 ## Frontend layout
 
-The web is a five-tab shell over one server snapshot. No router dependency, no data-fetching library, no state library, no CSS framework. The whole data layer is about 100 lines in `LedgerContext.tsx`. Details: [apps/web/README.md](./apps/web/README.md).
+The web is a five-tab shell over one server snapshot. No router dependency, no data-fetching library, no state library, no CSS framework. The whole data layer is about 100 lines in `state/LedgerProvider.tsx`. Details: [apps/web/README.md](./apps/web/README.md).
 
 ```text
 apps/web/src/
   main.tsx            React root and the global stylesheet
   App.tsx             session gate: loading | Login | signed-in app
   Ledger.tsx          shell: provider, top bar, tab panels, tab bar
-  LedgerContext.tsx   the one server-state snapshot, loading and error flags
   tabs.ts             tab ids, paths, History API routing
   api/
     client.ts         fetch wrapper and ApiError
@@ -74,6 +73,9 @@ apps/web/src/
   lib/
     money.ts          rupee parsing and money formatting
     dates.ts          local calendar dates and date formatting
+  state/
+    LedgerProvider.tsx  the one server-state snapshot, loading and error flags
+    useLedger.ts        the context shape and its hook
   *Screen.tsx         one per tab: reads the snapshot, lays out, passes callbacks
   *Form.tsx           draft state, validation, one POST, reports the new state
   Register.tsx        register list rendering (pure)
@@ -84,7 +86,7 @@ apps/web/src/
 Render story:
 
 ```text
-URL → tabs.ts → Ledger shell → matching screen → LedgerContext snapshot → api.ts → JSON
+URL → tabs.ts → Ledger shell → matching screen → ledger snapshot → api.ts → JSON
                                       ↓
                             form POST → server returns state → snapshot replaced
 ```
@@ -93,7 +95,7 @@ Rules worth keeping:
 
 - One transport: every request goes through `api()` in `api/client.ts`. No component calls `fetch`.
 - `api/contract.ts` is a wire contract that mirrors the server's read model. It is not a UI model.
-- `LedgerContext` is the only owner of server state. A write replaces the snapshot with the state the server returns; a register-changing write refreshes the register once, in the background.
+- `state/LedgerProvider.tsx` is the only owner of server state. Screens get one mutation entry, `applyWrite`: it replaces the snapshot with what the server returned and decides whether the register is now stale. No screen knows how to refetch.
 - Screens orchestrate: read the snapshot, choose layout, wire callbacks. No `fetch`, no formatting rules.
 - Forms own their draft and their client-side validation, then report through `onSaved`. The server is still the source of truth.
 - Display components are pure. `Register` and `TabBar` take props and return markup.
@@ -211,9 +213,9 @@ adb reverse tcp:5173 tcp:5173
      lib/       money.ts, dates.ts
      styles/    tokens.css, base.css, components.css, screens.css
    ```
-   Comes with it: move the refresh-after-write policy out of the screens and into the state layer; add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
+   Comes with it: add Vitest to the web for `lib/money` and `routes`, now that the logic is out of components. No behavior change.
 
-   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy → `app/` → `screens/` → `styles/` → tests.
+   Progress, one commit per step: `api/` (done) → `lib/` split (done) → `slugify` in core (done) → `state/` + refresh policy (done) → `app/` → `screens/` → `styles/` → tests.
 2. **Observations + delta** — `POST /api/observations`, `GET /api/observations`, delta derived, UI shows book vs world. This is the next product slice.
 3. **Transfer edit/delete** — `PATCH`/`DELETE`, recompute deltas.
 4. **Date-ranged category totals** — `from`/`to` on category totals.
