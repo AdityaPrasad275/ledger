@@ -32,6 +32,7 @@ function transfer(
     amountPaise: paise(amount),
     date,
     note: null,
+    counterparty: null,
     createdAt: at,
     updatedAt: at,
   };

@@ -12,10 +12,7 @@ export function NetScreen({ onAddAccount }: { onAddAccount: () => void }) {
     );
   }
 
-  const net = state.accounts.reduce(
-    (sum, account) => sum + (account.kind === "asset" ? account.balancePaise : -account.balancePaise),
-    0,
-  );
+  const net = state.accounts.reduce((sum, account) => sum + account.balancePaise, 0);
 
   return (
     <section className="net-screen" aria-label="Net position">

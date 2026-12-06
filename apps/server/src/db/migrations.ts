@@ -48,6 +48,13 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX idx_observations_account ON observations(account_id, observed_on);
     `,
   },
+  {
+    version: 2,
+    sql: `
+      -- The other party on a spend/receive/refund: payee or payer.
+      ALTER TABLE transfers ADD COLUMN counterparty TEXT;
+    `,
+  },
 ];
 
 export function migrate(db: DatabaseSync): void {

@@ -22,6 +22,8 @@ export interface Transfer {
   /** Local calendar date, YYYY-MM-DD. */
   date: string;
   note: string | null;
+  /** The other party: payee for a spend, payer for a receive. */
+  counterparty: string | null;
   createdAt: string;
   updatedAt: string;
 }

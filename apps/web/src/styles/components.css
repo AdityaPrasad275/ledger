@@ -33,6 +33,12 @@
   white-space: nowrap;
 }
 
+.row-actions {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
 .category-row .row-name {
   color: var(--fg);
 }
@@ -85,21 +91,41 @@
   box-shadow: var(--shadow);
 }
 
-.transfer {
-  padding: 1.1rem 1rem;
-}
-
-.transfer-route {
+.mode-switch {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: end;
-  gap: 0.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.2rem;
+  margin: 0 0 0.9rem;
+  padding: 0.22rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
 }
 
-.route-arrow {
-  padding-bottom: 0.85rem;
+.mode-option {
+  padding: 0.55rem 0.25rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   color: var(--muted);
-  font-size: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mode-option:hover:not(:disabled) {
+  transform: none;
+  color: var(--fg);
+}
+
+.mode-option[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.mode-option[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--bg);
 }
 
 .field-row {
@@ -197,6 +223,18 @@ input[type="date"] {
 
 .path-preview .mono {
   color: var(--fg);
+}
+
+.sentence {
+  margin: 0.1rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
 
 button {
@@ -329,6 +367,17 @@ button.link:hover:not(:disabled) {
   font-size: 0.78rem;
 }
 
+.entry-party {
+  color: var(--muted);
+}
+
+.entry-account {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.03em;
+}
+
 .entry-note {
   margin: 0.15rem 0 0;
   overflow: hidden;
@@ -379,6 +428,10 @@ button.link:hover:not(:disabled) {
   color: var(--accent);
 }
 
+.tag-adjustment {
+  border-color: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
 .colophon {
   display: flex;
   justify-content: space-between;
@@ -411,15 +464,6 @@ button.link:hover:not(:disabled) {
 }
 
 @media (max-width: 24rem) {
-  .transfer-route {
-    grid-template-columns: 1fr;
-    align-items: stretch;
-  }
-
-  .route-arrow {
-    display: none;
-  }
-
   .entry {
     grid-template-columns: 2.7rem minmax(0, 1fr) auto;
     gap: 0.5rem;

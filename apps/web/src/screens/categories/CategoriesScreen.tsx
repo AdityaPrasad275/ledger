@@ -32,7 +32,7 @@ export function CategoriesScreen() {
         <p className="empty">loading…</p>
       ) : state.categories.length === 0 ? (
         <p className="empty">
-          No categories yet. Add food, rent, salary — the outside of the book.
+          No categories yet. Add what money is for — food, rent, salary.
         </p>
       ) : (
         <ul className="list">
@@ -47,7 +47,9 @@ export function CategoriesScreen() {
                 <span className="row-main">
                   {depth > 0 && <span className="branch">└</span>}
                   <span className="row-name">{category.name}</span>
-                  <span className={`kind kind-${category.kind}`}>{category.kind}</span>
+                  <span className={`kind kind-${category.kind}`}>
+                    {category.kind === "expense" ? "spending" : "income"}
+                  </span>
                 </span>
                 <span className="value">{formatMoney(category.totalPaise)}</span>
               </li>

@@ -7,22 +7,26 @@ The product spec is [SPEC.md](./SPEC.md). The technical plan is [TECH.md](./TECH
 ## What works right now
 
 - Single-user login with a JWT cookie.
-- Create asset and liability accounts. An opening balance is recorded as a
-  transfer from or to the hidden `genesis` account.
+- Accounts are just accounts with a signed balance: create one by name, it starts
+  at zero. Negative means you owe. **Set balance** enters what the bank says and
+  records the difference as a visible balance adjustment.
 - Create expense and income categories, nested under a parent. The path is
   derived from the name and parent (`food` → `food/chai`).
-- Record transfers between accounts and categories, with a date and note.
-- A register, newest first, filterable by account, category subtree, or date.
-- Account balances and category totals that roll up the subtree. Income and
-  refunds reverse correctly.
+- Record four operations: spend, receive, move, and refund/reimburse. Spend and
+  receive carry an optional counterparty (the payee or payer) and a sentence
+  preview. A spend from a card or a person is how "I owe" gets recorded.
+- A register, newest first: category-first for spend/receive/refund, `from → to`
+  for moves. Filterable by account, category subtree, or date.
+- Account balances (signed) and category totals that roll up the subtree.
 - A five-tab shell: Net, Accounts, Record, Categories, Register. Tabs are
   URL-backed, share one in-memory snapshot, and never refetch on a switch.
   Bottom bar on the phone, left rail on desktop.
-- `GET /api/state` returns accounts and categories with totals; the post-write
-  responses return the updated state slice.
+- `GET /api/state` returns accounts and categories with totals; `POST
+  /api/operations` and `POST /api/accounts/:id/balance` return the updated state.
 
-Not yet: editing or deleting transfers, observations and deltas, export/import,
-and the PWA shell.
+Not yet: editing or deleting transfers, observations and deltas, the
+participant/owing UI, export/import, and the PWA shell. Owing and multiplayer
+are in [TO_THINK_ABOUT.md](./TO_THINK_ABOUT.md).
 
 ## Local development
 
