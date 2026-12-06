@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { clearSessionCookie, setSessionCookie } from "../auth/cookie.js";
-import { requireAuth, type AppEnv } from "../auth/middleware.js";
+import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
 import { verifyPassword } from "../auth/password.js";
 import { signSession } from "../auth/session.js";
 import type { AppConfig } from "../config.js";
+import { RateLimitError, UnauthorizedError, ValidationError } from "../errors.js";
 
 const loginSchema = z.object({
   username: z.string().min(1).max(64),
@@ -24,20 +25,14 @@ export function authRoutes(config: AppConfig): Hono<AppEnv> {
     const record = attempts.get(ip);
 
     if (record && record.resetAt > now && record.count >= MAX_ATTEMPTS) {
-      return c.json(
-        { error: { code: "RATE_LIMITED", message: "Too many attempts. Try again later." } },
-        429,
-      );
+      throw new RateLimitError("Too many attempts. Try again later.");
     }
 
     const body = await c.req.json().catch(() => null);
     const parsed = loginSchema.safeParse(body);
 
     if (!parsed.success) {
-      return c.json(
-        { error: { code: "VALIDATION", message: "Username and password are required." } },
-        400,
-      );
+      throw new ValidationError("Username and password are required.");
     }
 
     const ok =
@@ -49,10 +44,7 @@ export function authRoutes(config: AppConfig): Hono<AppEnv> {
         count: record && record.resetAt > now ? record.count + 1 : 1,
         resetAt: record && record.resetAt > now ? record.resetAt : now + ATTEMPT_WINDOW_MS,
       });
-      return c.json(
-        { error: { code: "UNAUTHORIZED", message: "Invalid username or password." } },
-        401,
-      );
+      throw new UnauthorizedError("Invalid username or password.");
     }
 
     attempts.delete(ip);

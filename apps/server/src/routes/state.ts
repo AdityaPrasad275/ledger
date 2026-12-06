@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
-import { requireAuth, type AppEnv } from "../auth/middleware.js";
+import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
 import type { AppConfig } from "../config.js";
 import { buildState, listNodes, listTransfers } from "../store.js";
 

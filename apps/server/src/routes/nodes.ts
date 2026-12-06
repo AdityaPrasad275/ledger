@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { DatabaseSync } from "node:sqlite";
-import { requireAuth, type AppEnv } from "../auth/middleware.js";
+import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
 import type { AppConfig } from "../config.js";
 import { isCalendarDate } from "../dates.js";
+import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
 import {
   buildState,
   getNode,
@@ -49,15 +50,9 @@ export function nodeRoutes(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
     const parsed = createNodeSchema.safeParse(body);
 
     if (!parsed.success) {
-      return c.json(
-        {
-          error: {
-            code: "VALIDATION",
-            message: parsed.error.issues[0]?.message ?? "Invalid node.",
-            details: parsed.error.issues,
-          },
-        },
-        400,
+      throw new ValidationError(
+        parsed.error.issues[0]?.message ?? "Invalid node.",
+        parsed.error.issues,
       );
     }
 
@@ -73,62 +68,40 @@ export function nodeRoutes(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
     const name = input.name.trim();
     const slug = slugify(name);
     if (!slug) {
-      return c.json(
-        { error: { code: "VALIDATION", message: "Name must contain a letter or digit." } },
-        400,
-      );
+      throw new ValidationError("Name must contain a letter or digit.");
     }
 
     const parent = input.parentId ? getNode(db, input.parentId) : null;
     if (input.parentId && !parent) {
-      return c.json({ error: { code: "NOT_FOUND", message: "Parent node not found." } }, 404);
+      throw new NotFoundError("Parent node not found.");
     }
     if (parent && (parent.system || parent.archivedAt)) {
-      return c.json(
-        { error: { code: "VALIDATION", message: "That parent is not available." } },
-        400,
-      );
+      throw new ValidationError("That parent is not available.");
     }
     if (parent && !(parent.kind === "expense" || parent.kind === "income")) {
-      return c.json(
-        { error: { code: "VALIDATION", message: "Only categories can have children." } },
-        400,
-      );
+      throw new ValidationError("Only categories can have children.");
     }
     if (parent && parent.kind !== input.kind) {
-      return c.json(
-        { error: { code: "VALIDATION", message: "A child must have the same kind as its parent." } },
-        400,
-      );
+      throw new ValidationError("A child must have the same kind as its parent.");
     }
 
     const path = parent ? `${parent.path}/${slug}` : slug;
     if (getNodeByPath(db, path)) {
-      return c.json(
-        { error: { code: "CONFLICT", message: `A node already exists at "${path}".` } },
-        409,
-      );
+      throw new ConflictError(`A node already exists at "${path}".`);
     }
 
     const openingBalance = input.openingBalancePaise ?? 0;
-    if (input.openingBalancePaise !== undefined && input.kind !== "asset" && input.kind !== "liability") {
-      return c.json(
-        {
-          error: {
-            code: "VALIDATION",
-            message: "Only accounts (asset or liability) can have an opening balance.",
-          },
-        },
-        400,
-      );
+    if (
+      input.openingBalancePaise !== undefined &&
+      input.kind !== "asset" &&
+      input.kind !== "liability"
+    ) {
+      throw new ValidationError("Only accounts (asset or liability) can have an opening balance.");
     }
 
     const openingDate = input.openingBalanceDate ?? new Date().toISOString().slice(0, 10);
     if (!isCalendarDate(openingDate)) {
-      return c.json(
-        { error: { code: "VALIDATION", message: "Opening balance date is not a real date." } },
-        400,
-      );
+      throw new ValidationError("Opening balance date is not a real date.");
     }
 
     const now = new Date().toISOString();

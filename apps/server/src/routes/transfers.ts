@@ -2,9 +2,10 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { DatabaseSync } from "node:sqlite";
 import { isInSubtree, validateTransfer, type NodeKind } from "@ledger/core";
-import { requireAuth, type AppEnv } from "../auth/middleware.js";
+import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
 import type { AppConfig } from "../config.js";
 import { isCalendarDate } from "../dates.js";
+import { NotFoundError, ValidationError } from "../errors.js";
 import {
   buildState,
   getNode,
@@ -75,15 +76,9 @@ export function transferRoutes(db: DatabaseSync, config: AppConfig): Hono<AppEnv
     const parsed = registerQuerySchema.safeParse(c.req.query());
 
     if (!parsed.success) {
-      return c.json(
-        {
-          error: {
-            code: "VALIDATION",
-            message: parsed.error.issues[0]?.message ?? "Invalid filter.",
-            details: parsed.error.issues,
-          },
-        },
-        400,
+      throw new ValidationError(
+        parsed.error.issues[0]?.message ?? "Invalid filter.",
+        parsed.error.issues,
       );
     }
 
@@ -134,15 +129,9 @@ export function transferRoutes(db: DatabaseSync, config: AppConfig): Hono<AppEnv
     const parsed = createTransferSchema.safeParse(body);
 
     if (!parsed.success) {
-      return c.json(
-        {
-          error: {
-            code: "VALIDATION",
-            message: parsed.error.issues[0]?.message ?? "Invalid transfer.",
-            details: parsed.error.issues,
-          },
-        },
-        400,
+      throw new ValidationError(
+        parsed.error.issues[0]?.message ?? "Invalid transfer.",
+        parsed.error.issues,
       );
     }
 
@@ -158,18 +147,15 @@ export function transferRoutes(db: DatabaseSync, config: AppConfig): Hono<AppEnv
     const to = getNode(db, input.toId);
 
     if (!from) {
-      return c.json({ error: { code: "NOT_FOUND", message: "Source node not found." } }, 404);
+      throw new NotFoundError("Source node not found.");
     }
     if (!to) {
-      return c.json({ error: { code: "NOT_FOUND", message: "Destination node not found." } }, 404);
+      throw new NotFoundError("Destination node not found.");
     }
 
     const validation = validateTransfer(from, to, input.amountPaise);
     if (!validation.ok) {
-      return c.json(
-        { error: { code: "VALIDATION", message: validation.message, details: validation.code } },
-        400,
-      );
+      throw new ValidationError(validation.message, validation.code);
     }
 
     const id = input.id ?? crypto.randomUUID();

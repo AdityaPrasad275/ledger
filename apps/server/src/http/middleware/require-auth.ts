@@ -1,8 +1,9 @@
 import type { MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
-import type { AppConfig } from "../config.js";
-import { SESSION_COOKIE } from "./cookie.js";
-import { verifySession } from "./session.js";
+import { SESSION_COOKIE } from "../../auth/cookie.js";
+import { verifySession } from "../../auth/session.js";
+import type { AppConfig } from "../../config.js";
+import { UnauthorizedError } from "../../errors.js";
 
 export type AppEnv = {
   Variables: {
@@ -10,17 +11,17 @@ export type AppEnv = {
   };
 };
 
-export function requireAuth(config: AppConfig): MiddlewareHandler<AppEnv> {
+export function requireAuth(config: Pick<AppConfig, "jwtSecret">): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const token = getCookie(c, SESSION_COOKIE);
 
     if (!token) {
-      return c.json({ error: { code: "UNAUTHORIZED", message: "Not signed in." } }, 401);
+      throw new UnauthorizedError("Not signed in.");
     }
 
     const session = await verifySession(token, config.jwtSecret);
     if (!session) {
-      return c.json({ error: { code: "UNAUTHORIZED", message: "Session expired." } }, 401);
+      throw new UnauthorizedError("Session expired.");
     }
 
     c.set("username", session.username);
