@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { User } from "../api/contract";
+import { messageOf } from "../lib/errors";
 import { LoginScreen } from "../screens/LoginScreen";
 import { LedgerProvider } from "../state/LedgerProvider";
 import { Shell } from "./Shell";
@@ -23,7 +24,7 @@ export function App() {
         if (!cancelled) setUser(me);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) return;
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not reach the API.");
+        if (!cancelled) setError(messageOf(err, "Could not reach the API."));
       } finally {
         if (!cancelled) setLoading(false);
       }

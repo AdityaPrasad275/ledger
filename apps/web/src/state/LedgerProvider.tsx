@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { LedgerState, RegisterTransfer } from "../api/contract";
+import { messageOf } from "../lib/errors";
 import { LedgerContext } from "./useLedger";
 
 /**
@@ -22,7 +23,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       setState(await api<LedgerState>("/api/state"));
       setStateError(null);
     } catch (err) {
-      setStateError(err instanceof Error ? err.message : "Could not load the ledger.");
+      setStateError(messageOf(err, "Could not load the ledger."));
     } finally {
       setStateLoading(false);
     }
@@ -35,7 +36,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       setTransfers(body.transfers);
       setRegisterError(null);
     } catch (err) {
-      setRegisterError(err instanceof Error ? err.message : "Could not read the register.");
+      setRegisterError(messageOf(err, "Could not read the register."));
     } finally {
       setRegisterLoading(false);
     }

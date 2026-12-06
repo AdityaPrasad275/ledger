@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { localToday } from "../../lib/dates";
+import { messageOf } from "../../lib/errors";
 import { formatMoney, parseRupeesToPaise } from "../../lib/money";
 import type { Account, Category, LedgerState, TransferResponse } from "../../api/contract";
 
@@ -92,7 +93,7 @@ export function TransferForm({
         `Recorded ${formatMoney(amountPaise)} · ${from?.name ?? "?"} → ${to?.path ?? "?"}`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not record the transfer.");
+      setError(messageOf(err, "Could not record the transfer."));
     } finally {
       setBusy(false);
     }

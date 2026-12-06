@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { User } from "../api/contract";
+import { messageOf } from "../lib/errors";
 
 export function LoginScreen({
   onSignedIn,
@@ -26,7 +27,7 @@ export function LoginScreen({
       });
       onSignedIn(user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.");
+      setError(messageOf(err, "Could not sign in."));
     } finally {
       setBusy(false);
     }

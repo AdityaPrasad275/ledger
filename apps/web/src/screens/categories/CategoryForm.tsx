@@ -1,6 +1,7 @@
 import { slugify } from "@ledger/core";
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
+import { messageOf } from "../../lib/errors";
 import type { Category, LedgerState, NodeResponse } from "../../api/contract";
 
 export function CategoryForm({
@@ -50,7 +51,7 @@ export function CategoryForm({
       onSaved(body.state);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add the category.");
+      setError(messageOf(err, "Could not add the category."));
     } finally {
       setBusy(false);
     }

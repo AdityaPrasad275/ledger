@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { localToday } from "../../lib/dates";
+import { messageOf } from "../../lib/errors";
 import { parseRupeesToPaise } from "../../lib/money";
 import type { LedgerState, NodeResponse } from "../../api/contract";
 
@@ -52,7 +53,7 @@ export function AccountForm({
       onSaved(body.state, openingBalancePaise > 0);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add the account.");
+      setError(messageOf(err, "Could not add the account."));
     } finally {
       setBusy(false);
     }

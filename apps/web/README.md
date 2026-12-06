@@ -50,6 +50,8 @@ src/
 
 - One transport: every request goes through `api()` in `api/client.ts`. No
   component calls `fetch`.
+- Failures reach the user through `messageOf(err, fallback)` in `lib/errors.ts`:
+  the server's message when it sent one, ours otherwise.
 - `api/contract.ts` mirrors the server's read model. It is a wire contract, not
   a UI model; the UI derives display values from it.
 - `state/LedgerProvider.tsx` is the only owner of server state. Screens get one
