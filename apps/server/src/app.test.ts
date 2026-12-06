@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { hashPassword } from "./auth/password.js";
+import { createAuthService } from "./auth/service.js";
 import type { AppConfig } from "./config.js";
 import { openDatabase } from "./db.js";
 
@@ -12,7 +13,12 @@ const config: AppConfig = {
 };
 
 function makeApp() {
-  return createApp(openDatabase(":memory:"), config);
+  const db = openDatabase(":memory:");
+  return createApp({
+    db,
+    auth: createAuthService(config),
+    isProduction: config.isProduction,
+  });
 }
 
 async function login(app: ReturnType<typeof makeApp>, password = "test-password") {

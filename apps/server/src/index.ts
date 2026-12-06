@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.js";
+import { createAuthService } from "./auth/service.js";
 import { loadConfig } from "./config.js";
 import { openDatabase } from "./db.js";
 
@@ -16,8 +17,9 @@ const port = Number(process.env.PORT ?? 8787);
 // Opens SQLite, runs migrations, and seeds genesis/unexplained.
 const db = openDatabase();
 
-// The Hono app, with the database and auth config injected.
-const app = createApp(db, config);
+// Build the long-lived pieces once, then hand them to the HTTP layer.
+const auth = createAuthService(config);
+const app = createApp({ db, auth, isProduction: config.isProduction });
 
 // The built frontend. Development uses Vite on 5173 instead.
 const webDist = process.env.WEB_DIST ?? resolve(import.meta.dirname, "../../web/dist");

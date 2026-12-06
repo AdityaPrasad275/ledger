@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { DatabaseSync } from "node:sqlite";
+import type { AuthService } from "../auth/service.js";
 import { requireAuth, type AppEnv } from "../http/middleware/require-auth.js";
-import type { AppConfig } from "../config.js";
 import { isCalendarDate } from "../dates.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
 import {
@@ -41,9 +41,9 @@ function slugify(name: string): string {
     .slice(0, 60);
 }
 
-export function nodeRoutes(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
+export function nodeRoutes(db: DatabaseSync, auth: AuthService): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
-  app.use("*", requireAuth(config));
+  app.use("*", requireAuth(auth));
 
   app.post("/", async (c) => {
     const body = await c.req.json().catch(() => null);

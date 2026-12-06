@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
+import type { AuthService } from "./auth/service.js";
 import type { AppEnv } from "./http/middleware/require-auth.js";
-import type { AppConfig } from "./config.js";
 import { errorHandler } from "./http/error-handler.js";
 import { sameOrigin } from "./http/middleware/same-origin.js";
 import { authRoutes } from "./routes/auth.js";
@@ -9,7 +9,13 @@ import { nodeRoutes } from "./routes/nodes.js";
 import { stateRoutes } from "./routes/state.js";
 import { transferRoutes } from "./routes/transfers.js";
 
-export function createApp(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
+export type AppDependencies = {
+  db: DatabaseSync;
+  auth: AuthService;
+  isProduction: boolean;
+};
+
+export function createApp({ db, auth, isProduction }: AppDependencies): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.use("*", sameOrigin);
@@ -23,10 +29,10 @@ export function createApp(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
     });
   });
 
-  app.route("/api/auth", authRoutes(config));
-  app.route("/api/state", stateRoutes(db, config));
-  app.route("/api/nodes", nodeRoutes(db, config));
-  app.route("/api/transfers", transferRoutes(db, config));
+  app.route("/api/auth", authRoutes(auth, isProduction));
+  app.route("/api/state", stateRoutes(db, auth));
+  app.route("/api/nodes", nodeRoutes(db, auth));
+  app.route("/api/transfers", transferRoutes(db, auth));
 
   app.onError(errorHandler);
 
