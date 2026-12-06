@@ -4,20 +4,29 @@ import { deleteCookie, setCookie } from "hono/cookie";
 export const SESSION_COOKIE = "ledger_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
-export function setSessionCookie(c: Context, token: string, isProduction: boolean): void {
+/** The environment-dependent part of cookie policy. */
+export type SessionCookieOptions = {
+  secure: boolean;
+};
+
+export function setSessionCookie(
+  c: Context,
+  token: string,
+  options: SessionCookieOptions,
+): void {
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: isProduction,
+    secure: options.secure,
     sameSite: "Strict",
     path: "/",
     maxAge: MAX_AGE_SECONDS,
   });
 }
 
-export function clearSessionCookie(c: Context, isProduction: boolean): void {
+export function clearSessionCookie(c: Context, options: SessionCookieOptions): void {
   deleteCookie(c, SESSION_COOKIE, {
     path: "/",
-    secure: isProduction,
+    secure: options.secure,
     sameSite: "Strict",
   });
 }

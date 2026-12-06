@@ -115,5 +115,5 @@ The production database is `/data/ledger.db`, set by `DATABASE_PATH` in `fly.tom
 ## Layout
 
 - `packages/core` — pure ledger engine. No I/O.
-- `apps/server` — Hono API, SQLite, migrations, auth.
+- `apps/server` — Hono API, SQLite, migrations, auth. Layering: [apps/server/README.md](./apps/server/README.md).
 - `apps/web` — React + Vite. PWA comes later.

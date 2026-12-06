@@ -1,0 +1,229 @@
+import type { DatabaseSync } from "node:sqlite";
+import {
+  isInSubtree,
+  validateTransfer,
+  type Node,
+  type Transfer,
+} from "@ledger/core";
+import { withTransaction } from "../db/connection.js";
+import { isCalendarDate } from "../validation.js";
+import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
+import {
+  buildRegister,
+  buildState,
+  type LedgerState,
+  type RegisterEntry,
+} from "./read-model.js";
+import type { LedgerRepository } from "./repository.js";
+
+export type CreateNodeKind = "asset" | "liability" | "expense" | "income";
+
+export type CreateNodeInput = {
+  id?: string;
+  kind: CreateNodeKind;
+  name: string;
+  parentId?: string | null;
+  openingBalancePaise?: number;
+  openingBalanceDate?: string;
+};
+
+export type CreateTransferInput = {
+  id?: string;
+  fromId: string;
+  toId: string;
+  amountPaise: number;
+  date: string;
+  note?: string;
+};
+
+export type RegisterFilters = {
+  limit: number;
+  accountId?: string;
+  categoryPath?: string;
+  from?: string;
+  to?: string;
+};
+
+export interface LedgerService {
+  getState(): LedgerState;
+  createNode(input: CreateNodeInput): { node: Node; state: LedgerState; created: boolean };
+  createTransfer(input: CreateTransferInput): {
+    transfer: Transfer;
+    state: LedgerState;
+    created: boolean;
+  };
+  listRegister(filters: RegisterFilters): RegisterEntry[];
+}
+
+function slugify(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+export function createLedgerService({
+  db,
+  repository,
+}: {
+  db: DatabaseSync;
+  repository: LedgerRepository;
+}): LedgerService {
+  function snapshot(): LedgerState {
+    return buildState(repository.listNodes(), repository.listTransfers());
+  }
+
+  return {
+    getState: snapshot,
+
+    createNode(input) {
+      const id = input.id ?? crypto.randomUUID();
+
+      // A retried create returns the row it already made.
+      const existing = repository.getNode(id);
+      if (existing) {
+        return { node: existing, state: snapshot(), created: false };
+      }
+
+      const name = input.name.trim();
+      const slug = slugify(name);
+      if (!slug) {
+        throw new ValidationError("Name must contain a letter or digit.");
+      }
+
+      const parent = input.parentId ? repository.getNode(input.parentId) : null;
+      if (input.parentId && !parent) {
+        throw new NotFoundError("Parent node not found.");
+      }
+      if (parent && (parent.system || parent.archivedAt)) {
+        throw new ValidationError("That parent is not available.");
+      }
+      if (parent && !(parent.kind === "expense" || parent.kind === "income")) {
+        throw new ValidationError("Only categories can have children.");
+      }
+      if (parent && parent.kind !== input.kind) {
+        throw new ValidationError("A child must have the same kind as its parent.");
+      }
+
+      const path = parent ? `${parent.path}/${slug}` : slug;
+      if (repository.getNodeByPath(path)) {
+        throw new ConflictError(`A node already exists at "${path}".`);
+      }
+
+      const openingBalance = input.openingBalancePaise ?? 0;
+      if (
+        input.openingBalancePaise !== undefined &&
+        input.kind !== "asset" &&
+        input.kind !== "liability"
+      ) {
+        throw new ValidationError("Only accounts (asset or liability) can have an opening balance.");
+      }
+
+      const openingDate = input.openingBalanceDate ?? new Date().toISOString().slice(0, 10);
+      if (!isCalendarDate(openingDate)) {
+        throw new ValidationError("Opening balance date is not a real date.");
+      }
+
+      const now = new Date().toISOString();
+
+      withTransaction(db, () => {
+        repository.insertNode({
+          id,
+          kind: input.kind,
+          name,
+          path,
+          parentId: parent?.id ?? null,
+          createdAt: now,
+          updatedAt: now,
+        });
+
+        if (openingBalance > 0) {
+          const [fromId, toId] = input.kind === "asset" ? ["genesis", id] : [id, "genesis"];
+
+          repository.insertTransfer({
+            id: `opening-${id}`,
+            fromId,
+            toId,
+            amountPaise: openingBalance,
+            date: openingDate,
+            note: "Opening balance",
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      });
+
+      const node = repository.getNode(id)!;
+      return { node, state: snapshot(), created: true };
+    },
+
+    createTransfer(input) {
+      if (input.id) {
+        const existing = repository.getTransfer(input.id);
+        if (existing) {
+          return { transfer: existing, state: snapshot(), created: false };
+        }
+      }
+
+      const from = repository.getNode(input.fromId);
+      const to = repository.getNode(input.toId);
+
+      if (!from) {
+        throw new NotFoundError("Source node not found.");
+      }
+      if (!to) {
+        throw new NotFoundError("Destination node not found.");
+      }
+
+      const validation = validateTransfer(from, to, input.amountPaise);
+      if (!validation.ok) {
+        throw new ValidationError(validation.message, validation.code);
+      }
+
+      const id = input.id ?? crypto.randomUUID();
+      const note = input.note?.trim() ? input.note.trim() : null;
+      const now = new Date().toISOString();
+
+      repository.insertTransfer({
+        id,
+        fromId: from.id,
+        toId: to.id,
+        amountPaise: input.amountPaise,
+        date: input.date,
+        note,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const transfer = repository.getTransfer(id)!;
+      return { transfer, state: snapshot(), created: true };
+    },
+
+    listRegister(filters) {
+      const nodes = repository.listNodes(true);
+
+      let nodeIds: string[] | undefined;
+      if (filters.categoryPath) {
+        nodeIds = nodes
+          .filter((node) => isInSubtree(node.path, filters.categoryPath!))
+          .map((node) => node.id);
+
+        if (nodeIds.length === 0) return [];
+      }
+
+      const transfers = repository.listRegister({
+        limit: filters.limit,
+        accountId: filters.accountId,
+        nodeIds,
+        from: filters.from,
+        to: filters.to,
+      });
+
+      return buildRegister(nodes, transfers);
+    },
+  };
+}

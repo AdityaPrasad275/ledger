@@ -1,51 +1,37 @@
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
-import type { AppEnv } from "./auth/middleware.js";
-import type { AppConfig } from "./config.js";
-import { authRoutes } from "./routes/auth.js";
-import { nodeRoutes } from "./routes/nodes.js";
-import { stateRoutes } from "./routes/state.js";
-import { transferRoutes } from "./routes/transfers.js";
+import type { AuthService } from "./auth/service.js";
+import type { LedgerService } from "./ledger/service.js";
+import type { SessionCookieOptions } from "./http/cookies.js";
+import type { AppEnv } from "./http/types.js";
+import { errorHandler } from "./http/error-handler.js";
+import { sameOrigin } from "./http/middleware/same-origin.js";
+import { authRoutes } from "./http/routes/auth.js";
+import { healthRoutes } from "./http/routes/health.js";
+import { nodeRoutes } from "./http/routes/nodes.js";
+import { stateRoutes } from "./http/routes/state.js";
+import { transferRoutes } from "./http/routes/transfers.js";
+// TODO: revisit shared type placement once the API surface grows.
+export type AppDependencies = {
+  db: DatabaseSync;
+  auth: AuthService;
+  ledger: LedgerService;
+  cookies: SessionCookieOptions;
+};
 
-export function createApp(db: DatabaseSync, config: AppConfig): Hono<AppEnv> {
+export function createApp({ db, auth, ledger, cookies }: AppDependencies): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
-  // Same-origin app, so a mutating request from another origin is a red flag.
-  app.use("*", async (c, next) => {
-    if (c.req.method !== "GET" && c.req.method !== "HEAD") {
-      const origin = c.req.header("origin");
-      if (origin) {
-        try {
-          if (new URL(origin).host !== new URL(c.req.url).host) {
-            return c.json({ error: { code: "FORBIDDEN", message: "Bad origin." } }, 403);
-          }
-        } catch {
-          return c.json({ error: { code: "FORBIDDEN", message: "Bad origin." } }, 403);
-        }
-      }
-    }
+  app.use("*", sameOrigin);
 
-    await next();
-  });
+  app.route("/api/health", healthRoutes(db));
 
-  app.get("/api/health", (c) => {
-    const row = db.prepare("SELECT 1 AS ok").get() as { ok: number } | undefined;
-    return c.json({
-      ok: true,
-      db: row?.ok === 1,
-      time: new Date().toISOString(),
-    });
-  });
+  app.route("/api/auth", authRoutes(auth, cookies));
+  app.route("/api/state", stateRoutes(ledger, auth));
+  app.route("/api/nodes", nodeRoutes(ledger, auth));
+  app.route("/api/transfers", transferRoutes(ledger, auth));
 
-  app.route("/api/auth", authRoutes(config));
-  app.route("/api/state", stateRoutes(db, config));
-  app.route("/api/nodes", nodeRoutes(db, config));
-  app.route("/api/transfers", transferRoutes(db, config));
-
-  app.onError((error, c) => {
-    console.error(error);
-    return c.json({ error: { code: "INTERNAL", message: "Something went wrong." } }, 500);
-  });
+  app.onError(errorHandler);
 
   return app;
 }

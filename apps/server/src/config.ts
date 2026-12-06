@@ -1,22 +1,43 @@
-import { hashPassword } from "./auth/password.js";
+export type Environment = "development" | "test" | "production";
 
-export interface AppConfig {
-  adminUsername: string;
-  adminPasswordHash: string;
-  jwtSecret: string;
-  isProduction: boolean;
+export interface CookiePolicy {
+  secure: boolean;
 }
 
+export interface AppConfig {
+  env: Environment;
+  adminUsername: string;
+  adminPassword?: string;
+  adminPasswordHash?: string;
+  jwtSecret: string;
+  cookies: CookiePolicy;
+}
+
+function readEnvironment(env: NodeJS.ProcessEnv): Environment {
+  const value = env.NODE_ENV;
+
+  if (!value) return "development";
+  if (value === "development" || value === "test" || value === "production") {
+    return value;
+  }
+
+  throw new Error(
+    `NODE_ENV must be development, test, or production (got "${value}").`,
+  );
+}
+
+/**
+ * Reads and validates the environment. It does not hash passwords or decide
+ * auth defaults; those are auth policy, not configuration.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const isProduction = env.NODE_ENV === "production";
+  const environment = readEnvironment(env);
+  const isProduction = environment === "production";
   const adminUsername = env.ADMIN_USERNAME ?? "admin";
+  const adminPassword = env.ADMIN_PASSWORD || undefined;
+  const adminPasswordHash = env.ADMIN_PASSWORD_HASH || undefined;
 
-  const adminPasswordHash =
-    env.ADMIN_PASSWORD_HASH ??
-    (env.ADMIN_PASSWORD ? hashPassword(env.ADMIN_PASSWORD) : undefined) ??
-    (!isProduction ? hashPassword("admin") : undefined);
-
-  if (!adminPasswordHash) {
+  if (isProduction && !adminPassword && !adminPasswordHash) {
     throw new Error("Set ADMIN_PASSWORD or ADMIN_PASSWORD_HASH.");
   }
 
@@ -29,5 +50,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error("JWT_SECRET must be at least 32 characters.");
   }
 
-  return { adminUsername, adminPasswordHash, jwtSecret, isProduction };
+  return {
+    env: environment,
+    adminUsername,
+    adminPassword,
+    adminPasswordHash,
+    jwtSecret,
+    // The one environment decision, resolved here instead of in HTTP code.
+    cookies: { secure: isProduction },
+  };
 }
